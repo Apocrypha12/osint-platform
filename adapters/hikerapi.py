@@ -69,12 +69,13 @@ class HikerApiAdapter(PlatformAdapter):
     @staticmethod
     def _post(item: dict, user_id: str) -> Post:
         code = item["code"]
+        taken_at = item.get("taken_at") or item["1ltaken_at"]  # HikerAPI puts a type in front of some names
         files = [_largest(media) for media in item.get("carousel_media") or [item]]
         return Post(
             post_id=code,
             url=f"https://www.instagram.com/p/{code}/",
             caption=(item.get("caption") or {}).get("text"),
-            taken_at=datetime.fromtimestamp(item["taken_at"], tz=timezone.utc),
+            taken_at=datetime.fromtimestamp(taken_at, tz=timezone.utc),
             like_count=item.get("like_count"),
             comment_count=item.get("comment_count"),
             media_urls=[url for url in files if url],

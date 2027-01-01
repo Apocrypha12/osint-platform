@@ -54,7 +54,7 @@ def test_unknown_provider_is_refused(tmp_path):
 
 
 def media(code, **extra):
-    return {"code": code, "taken_at": 1767225600, "caption": {"text": f"about {code}"}, "like_count": 3,
+    return {"code": code, "1ltaken_at": 1767225600, "caption": {"text": f"about {code}"}, "like_count": 3,
             "comment_count": 1, "image_versions2": {"candidates": [
                 {"width": 320, "url": f"https://cdn.test/{code}-small"}, {"width": 1080, "url": f"https://cdn.test/{code}"}]},
             **extra}

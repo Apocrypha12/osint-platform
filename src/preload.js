@@ -1,6 +1,10 @@
+console.log('🔍 [PRELOAD] Script is executing!');
+
 try {
+  console.log('🔍 [PRELOAD] Requiring electron modules...');
   const { contextBridge, ipcRenderer } = require('electron');
 
+  console.log('🔍 [PRELOAD] Exposing API via contextBridge...');
   contextBridge.exposeInMainWorld('api', {
     // Target management
     getTargets: () => ipcRenderer.invoke('get-targets'),

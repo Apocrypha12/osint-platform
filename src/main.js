@@ -71,10 +71,16 @@ function createWindow() {
     ? path.join(process.cwd(), 'src', 'preload.js')
     : path.join(__dirname, 'preload.js');
 
+  const fs = require('fs');
+  const preloadExists = fs.existsSync(preloadPath);
+
   console.log('🔧 Creating window with preload:', preloadPath);
-  console.log('📁 __dirname:', __dirname);
-  console.log('📁 process.cwd():', process.cwd());
+  console.log('✓ Preload file exists:', preloadExists);
   console.log('📁 isDev:', isDev);
+
+  if (!preloadExists) {
+    console.error('❌ CRITICAL: Preload file not found at', preloadPath);
+  }
 
   mainWindow = new BrowserWindow({
     width: 1400,

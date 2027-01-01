@@ -151,8 +151,13 @@ function createMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
 }
 
-// IPC Handlers
-ipcMain.handle('get-targets', async () => {
+// App lifecycle
+app.on('ready', () => {
+  initDatabase();
+  createWindow();
+
+  // IPC Handlers - MUST be inside app.on('ready')
+  ipcMain.handle('get-targets', async () => {
   try {
     const targets = await dbAll('SELECT * FROM targets ORDER BY id DESC');
     return targets;
@@ -271,12 +276,9 @@ ipcMain.handle('stop-scheduler', async () => {
     console.error('Error stopping scheduler:', error);
     throw error;
   }
-});
+  });
 
-// App lifecycle
-app.on('ready', () => {
-  initDatabase();
-  createWindow();
+  console.log('✅ IPC handlers registered successfully');
 });
 
 app.on('window-all-closed', () => {

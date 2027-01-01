@@ -508,6 +508,20 @@ function registerUsernameHandlers() {
       return { ok: false, error: err.message };
     }
   });
+  ipcMain.handle('phone-info', async (_event, number) => {
+    try {
+      return { ok: true, ...(await callPy('scripts.phone_info', 'analyze', { number })) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('domain-lookup', async (_event, domain) => {
+    try {
+      return { ok: true, ...(await callPy('scripts.domain_lookup', 'lookup', { domain })) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
   ipcMain.handle('phone-lookup', async (_event, phone, section) => {
     try {
       return { ok: true, ...(await callPy('scripts.whatsapp_lookup', 'lookup', { phone, section })) };

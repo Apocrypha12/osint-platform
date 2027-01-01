@@ -4,6 +4,7 @@ import StrategyHealthPanel from '../components/StrategyHealthPanel';
 import InstagramLogin from '../components/InstagramLogin';
 import EmailLookup from '../components/EmailLookup';
 import PhoneLookup from '../components/PhoneLookup';
+import DomainLookup from '../components/DomainLookup';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Instagram.css';
 
@@ -105,6 +106,7 @@ export default function Targets() {
 
       <EmailLookup />
       <PhoneLookup />
+      <DomainLookup />
 
       <form className="ig-add" onSubmit={add}>
         <select aria-label="Platform" value={platform} onChange={(e) => setPlatform(e.target.value)}>

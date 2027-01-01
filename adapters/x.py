@@ -1,6 +1,10 @@
-"""X (Twitter) through its official API, with the user's own token. X shows nothing useful to signed-out visitors."""
+"""X (Twitter), which shows nothing useful to signed-out visitors.
+
+Reads through FxTwitter's free public API (docs.fxembed.com), or X's own paid API once the user has added a token.
+"""
 import os
-from datetime import datetime
+import time
+from datetime import datetime, timezone
 
 import requests
 
@@ -9,6 +13,7 @@ from adapters.public_page import ProfileUnavailable
 from models import Post, Profile
 
 API = "https://api.x.com/2"
+FREE_API = "https://api.fxtwitter.com/2"
 REASONS = {
     401: "the token was rejected",
     402: "the account has no credit left",
@@ -20,18 +25,95 @@ REASONS = {
 class XAdapter(PlatformAdapter):
     platform = "x"
     capabilities = Capability.PROFILE | Capability.POSTS
-    paid = True
 
+    @property
+    def paid(self) -> bool:
+        return bool(os.environ.get("X_BEARER_TOKEN"))
+
+    def get_profile(self, username: str) -> Profile:
+        return self._official_profile(username) if self.paid else self._free_profile(username)
+
+    def get_posts(self, profile: Profile, limit: int = None):
+        """Yield the account's own posts newest first, without reposts."""
+        return self._official_posts(profile) if self.paid else self._free_posts(profile)
+
+    # -- FxTwitter -----------------------------------------------------------
+    def _free(self, path: str, params: dict = None) -> dict:
+        # When it is busy it also answers "not found" for accounts that exist.
+        for wait in (3, 8, 0):
+            response = requests.get(FREE_API + path, params=params, headers={"User-Agent": "osint-platform/0.1"}, timeout=40)
+            if response.status_code == 200:
+                return response.json()
+            if (response.status_code != 404 and response.status_code < 500) or not wait:
+                break
+            time.sleep(wait)
+        if response.status_code == 404:
+            raise RuntimeError("the free X service cannot find this account. It may not exist, or the service is busy; try again later.")
+        raise RuntimeError(f"the free X service is not answering ({response.status_code}). Try again later.")
+
+    def _free_profile(self, username: str) -> Profile:
+        user = self._free(f"/profile/{username}")["user"]
+        return Profile(
+            platform=self.platform,
+            user_id=user["id"],
+            username=user["screen_name"],
+            display_name=user["name"],
+            bio=user.get("description"),
+            avatar_url=(user.get("avatar_url") or "").replace("_normal.", "_400x400.") or None,
+            follower_count=user["followers"],
+            following_count=user["following"],
+            post_count=user["statuses"],
+            is_private=user.get("protected", False),
+        )
+
+    def _free_posts(self, profile: Profile):
+        """The full list is often down or stops after a page; the photo and video list is steady and fills in."""
+        seen = set()
+        incomplete = None
+        for kind in ("statuses", "media"):
+            cursor = None
+            while True:
+                try:
+                    page = self._free(f"/profile/{profile.username}/{kind}", {"count": 20, **({"cursor": cursor} if cursor else {})})
+                except RuntimeError as error:
+                    if kind == "media":
+                        raise
+                    incomplete = error if not cursor else None
+                    break
+                own = [p for p in page["results"] if p["id"] not in seen and not p.get("reposted_by")
+                       and p["author"]["screen_name"].lower() == profile.username.lower()]
+                seen.update(p["id"] for p in own)
+                yield from map(self._free_post, sorted(own, key=lambda p: int(p["id"]), reverse=True))
+                following = (page.get("cursor") or {}).get("bottom")
+                if not page["results"] or not following or following == cursor:
+                    break
+                cursor = following
+        if incomplete and not seen:
+            raise RuntimeError("the free X service cannot list text-only posts right now. Try again later.")
+
+    @staticmethod
+    def _free_post(item: dict) -> Post:
+        files = (item.get("media") or {}).get("all") or []
+        return Post(
+            post_id=item["id"],
+            url=item["url"],
+            caption=item.get("text"),
+            taken_at=datetime.fromtimestamp(item["created_timestamp"], tz=timezone.utc),
+            like_count=item.get("likes"),
+            comment_count=item.get("replies"),
+            media_urls=[_sensible(f) for f in files],
+            cover_url=(files[0].get("thumbnail_url") or files[0]["url"]) if files else None,
+        )
+
+    # -- X's own API ---------------------------------------------------------
     def _get(self, path: str, params: dict) -> dict:
-        token = os.environ.get("X_BEARER_TOKEN")
-        if not token:
-            raise RuntimeError("X needs your own API token. Run scripts/set_x_token.ps1 to add it.")
+        token = os.environ["X_BEARER_TOKEN"]
         response = requests.get(API + path, params=params, headers={"Authorization": f"Bearer {token}"}, timeout=30)
         if response.status_code != 200:
             raise RuntimeError(f"X: {REASONS.get(response.status_code, 'request failed')} ({response.status_code})")
         return response.json()
 
-    def get_profile(self, username: str) -> Profile:
+    def _official_profile(self, username: str) -> Profile:
         user = self._get(f"/users/by/username/{username}", {
             "user.fields": "description,profile_image_url,protected,public_metrics",
         }).get("data")
@@ -51,9 +133,9 @@ class XAdapter(PlatformAdapter):
             is_private=user.get("protected", False),
         )
 
-    def get_posts(self, profile: Profile, limit: int = None):
-        """Yield posts newest first, without reposts. X charges for every post read."""
-        user_id = profile.user_id or self.get_profile(profile.username).user_id
+    def _official_posts(self, profile: Profile):
+        """X charges for every post read."""
+        user_id = profile.user_id or self._official_profile(profile.username).user_id
         params = {
             "max_results": 50,
             "exclude": "retweets",
@@ -80,6 +162,12 @@ class XAdapter(PlatformAdapter):
             if not following:
                 return
             params["pagination_token"] = following
+
+
+def _sensible(file: dict) -> str:
+    """A video of about 720p; the original can be ten times the size."""
+    sizes = [v for v in file.get("formats") or [] if v.get("container") == "mp4" and v.get("bitrate", 0) <= 3_000_000]
+    return max(sizes, key=lambda v: v.get("bitrate", 0))["url"] if sizes else file["url"]
 
 
 def _best(media: dict):

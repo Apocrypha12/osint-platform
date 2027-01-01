@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import StrategyHealthPanel from '../components/StrategyHealthPanel';
 import InstagramLogin from '../components/InstagramLogin';
 import { parseAccount } from '../components/parseAccount';
-import { platformName } from '../components/platforms';
+import { platformName, WITH_POSTS } from '../components/platforms';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Instagram.css';
 
@@ -127,7 +127,7 @@ export default function Targets() {
           <option value="snapchat">Snapchat</option>
           <option value="facebook">Facebook</option>
           <option value="reddit" disabled>Reddit (not available)</option>
-          <option value="x">X (needs an API token)</option>
+          <option value="x">X</option>
         </select>
         <input
           className="grow"
@@ -161,8 +161,8 @@ export default function Targets() {
       )}
       {platform === 'x' && (
         <p className="ig-note ig-muted">
-          X only answers through its paid API. To add your token, run scripts\set_x_token.ps1 in the app folder, then
-          restart the app. A daily check reads the profile; posts are only read when you ask.
+          X is read through FxTwitter, a free public service, which sees the usernames you look up. The newest posts are
+          complete; older ones are only those with photos or videos.
         </p>
       )}
 
@@ -219,7 +219,7 @@ export default function Targets() {
                 ? <span className="ig-tag">Checking…</span>
                 : <span className={`ig-tag ${statusOf(t)}`}>{statusOf(t).replace(/_/g, ' ')}</span>}
               <div className="ig-muted">
-                {t.post_count > 0 ? `${formatCount(t.saved_posts || 0)} of ${formatCount(t.post_count)} posts saved` : `${t.saved_posts || 0} posts saved`}
+                {!WITH_POSTS.includes(t.platform) ? 'Profile only' : t.post_count > 0 ? `${formatCount(t.saved_posts || 0)} of ${formatCount(t.post_count)} posts saved` : `${t.saved_posts || 0} posts saved`}
                 {t.bypass_strategy && (
                   <span title={`Last successful bypass: ${t.bypass_at}`}> · via {t.bypass_strategy}</span>
                 )}

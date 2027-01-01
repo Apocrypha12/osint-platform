@@ -5,12 +5,10 @@ import PostGrid from './PostGrid';
 import HikerStories from '../components/HikerStories';
 import OtherAccounts from '../components/OtherAccounts';
 import PostAnalysis from '../components/PostAnalysis';
-import { platformName } from '../components/platforms';
+import { platformName, WITH_POSTS } from '../components/platforms';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Profile.css';
 import '../styles/Instagram.css';
-
-const WITH_POSTS = ['instagram', 'tiktok', 'snapchat', 'x'];
 
 function Profile() {
   const { id } = useParams();

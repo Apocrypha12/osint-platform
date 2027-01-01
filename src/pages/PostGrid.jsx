@@ -46,14 +46,14 @@ function PostGrid({ targetId, platform, total, owner, onOpen, onDownload, busy }
     setMessage(null);
     refresh();
     window.api.getTargets().then((targets) => {
-      if (active) setPaid(targets.find((t) => t.id === targetId)?.provider_override ? 'HikerAPI' : platform === 'x' && 'the X API');
+      if (active) setPaid(targets.find((t) => t.id === targetId)?.provider_override ? 'HikerAPI' : null);
     });
     const timer = setInterval(refresh, REFRESH_MS);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [targetId, platform]);
+  }, [targetId]);
 
   const isInstagram = platform === 'instagram';
 

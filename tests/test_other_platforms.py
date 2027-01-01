@@ -123,17 +123,87 @@ def test_x_reads_posts_with_their_media_page_by_page(tmp_path, monkeypatch):
     assert asked[0][2] == {"Authorization": "Bearer test-token"}
 
 
-def test_x_says_what_is_missing(tmp_path, monkeypatch):
-    monkeypatch.delenv("X_BEARER_TOKEN", raising=False)
-    with pytest.raises(RuntimeError, match="set_x_token"):
-        adapter("x", tmp_path).get_profile("a")
+def test_x_says_when_the_token_is_rejected(tmp_path, monkeypatch):
     reply(monkeypatch, {}, status=401)
     with pytest.raises(RuntimeError, match="token was rejected"):
         adapter("x", tmp_path).get_profile("a")
 
 
-def test_x_is_marked_as_paid(tmp_path):
-    assert adapter("x", tmp_path).paid and not adapter("tiktok", tmp_path).paid
+def test_only_the_token_makes_x_paid(tmp_path, monkeypatch):
+    monkeypatch.delenv("X_BEARER_TOKEN", raising=False)
+    assert not adapter("x", tmp_path).paid
+    monkeypatch.setenv("X_BEARER_TOKEN", "t")
+    assert adapter("x", tmp_path).paid
+
+
+def free_x(monkeypatch, pages):
+    """Pages by (list name, cursor); a number instead of a page is an error status."""
+    def get(url, params, headers, timeout):
+        assert "Authorization" not in headers
+        body = pages[(url.rsplit("/", 1)[1], (params or {}).get("cursor"))]
+        return SimpleNamespace(status_code=body if isinstance(body, int) else 200, json=lambda: body)
+
+    monkeypatch.delenv("X_BEARER_TOKEN", raising=False)
+    monkeypatch.setattr(x.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(x.requests, "get", get)
+
+
+def free_post(name, author="A", **extra):
+    return {"id": name, "url": f"https://x.com/A/status/{name}", "text": name, "created_timestamp": 1767225600,
+            "likes": 3, "replies": 1, "author": {"screen_name": author}, **extra}
+
+
+def test_free_x_leaves_out_reposts_and_goes_on_with_older_media(tmp_path, monkeypatch):
+    clip = {"all": [{"type": "video", "url": "huge.mp4", "thumbnail_url": "v.jpg", "formats": [
+        {"container": "m3u8", "url": "list"}, {"container": "mp4", "bitrate": 900_000, "url": "small.mp4"},
+        {"container": "mp4", "bitrate": 2_176_000, "url": "v.mp4"}, {"container": "mp4", "bitrate": 9_000_000, "url": "huge.mp4"}]}, {"type": "photo", "url": "p.jpg"}]}
+    free_x(monkeypatch, {
+        ("statuses", None): {"results": [free_post("5"), free_post("9", author="B"), free_post("2", reposted_by={}),
+                                         free_post("3", reposted_by={"screen_name": "A"}), free_post("8", media=clip)],
+                             "cursor": {"bottom": "s2"}},
+        ("statuses", "s2"): 500,
+        ("media", None): {"results": [free_post("8", media=clip), free_post("1", media=clip)], "cursor": {"bottom": "m2"}},
+        ("media", "m2"): {"results": [], "cursor": {"bottom": "m3"}},
+    })
+    posts = list(adapter("x", tmp_path).get_posts(Profile("x", "7", "a")))
+
+    assert [p.post_id for p in posts] == ["8", "5", "2", "1"]
+    assert (posts[0].media_urls, posts[0].cover_url) == (["v.mp4", "p.jpg"], "v.jpg")
+    assert (posts[1].media_urls, posts[1].cover_url) == ([], None)
+
+
+def test_free_x_still_gets_photos_when_the_full_list_is_down(tmp_path, monkeypatch):
+    free_x(monkeypatch, {("statuses", None): 500, ("media", None): {"results": [free_post("4")], "cursor": {}}})
+    assert [p.post_id for p in adapter("x", tmp_path).get_posts(Profile("x", "7", "a"))] == ["4"]
+
+
+def test_free_x_does_not_believe_the_first_not_found(tmp_path, monkeypatch):
+    user = {"id": "7", "screen_name": "a", "name": "A", "followers": 1, "following": 2, "statuses": 3}
+    answers = iter([404, 500, {"user": user}])
+
+    def get(*args, **kwargs):
+        body = next(answers)
+        return SimpleNamespace(status_code=body if isinstance(body, int) else 200, json=lambda: body)
+
+    free_x(monkeypatch, {})
+    monkeypatch.setattr(x.requests, "get", get)
+    assert adapter("x", tmp_path).get_profile("a").follower_count == 1
+
+
+def test_free_x_says_when_only_text_posts_are_missing(tmp_path, monkeypatch):
+    free_x(monkeypatch, {("statuses", None): 500, ("media", None): {"results": [], "cursor": {}}})
+    with pytest.raises(RuntimeError, match="text-only posts"):
+        list(adapter("x", tmp_path).get_posts(Profile("x", "7", "a")))
+
+
+def test_free_x_reports_a_missing_account_and_an_outage(tmp_path, monkeypatch):
+    free_x(monkeypatch, {("nobody", None): 404, ("a", None): 500, ("statuses", None): 500, ("media", None): 500})
+    with pytest.raises(RuntimeError, match="may not exist, or the service is busy"):
+        adapter("x", tmp_path).get_profile("nobody")
+    with pytest.raises(RuntimeError, match="not answering"):
+        adapter("x", tmp_path).get_profile("a")
+    with pytest.raises(RuntimeError, match="not answering"):
+        list(adapter("x", tmp_path).get_posts(Profile("x", "7", "a")))
 
 
 def test_a_tiktok_account_without_videos_is_not_an_error(tmp_path, monkeypatch):

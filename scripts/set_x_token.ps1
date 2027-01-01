@@ -1,3 +1,4 @@
+# Optional: X works without this, through FxTwitter. With a token the app uses X's own paid API instead.
 # Asks for the X API bearer token and saves it in .env. The token is hidden as you paste it.
 $file = Join-Path (Split-Path $PSScriptRoot) '.env'
 $secure = Read-Host 'Paste your X bearer token, then press Enter' -AsSecureString

@@ -74,13 +74,23 @@ function createWindow() {
   const fs = require('fs');
   const preloadExists = fs.existsSync(preloadPath);
 
-  console.log('🔧 Creating window with preload:', preloadPath);
-  console.log('✓ Preload file exists:', preloadExists);
-  console.log('📁 isDev:', isDev);
+  console.log('═══════════════════════════════════════════');
+  console.log('🔧 WINDOW CREATION DEBUG');
+  console.log('═══════════════════════════════════════════');
+  console.log('Preload path:', preloadPath);
+  console.log('Preload exists:', preloadExists);
+  console.log('isDev:', isDev);
+  console.log('process.cwd():', process.cwd());
+  console.log('__dirname:', __dirname);
 
   if (!preloadExists) {
-    console.error('❌ CRITICAL: Preload file not found at', preloadPath);
+    console.error('❌ CRITICAL: Preload file not found!');
+    console.error('Expected at:', preloadPath);
+    console.error('Please check if src/preload.js exists');
+  } else {
+    console.log('✅ Preload file found');
   }
+  console.log('═══════════════════════════════════════════');
 
   mainWindow = new BrowserWindow({
     width: 1400,
@@ -102,6 +112,12 @@ function createWindow() {
 
   console.log('📱 Loading URL:', startUrl);
   mainWindow.loadURL(startUrl);
+
+  // Log when preload script loads
+  mainWindow.webContents.on('preload-error', (event, preloadPath, error) => {
+    console.error('❌ PRELOAD ERROR at:', preloadPath);
+    console.error('Error:', error);
+  });
 
   if (isDev) {
     mainWindow.webContents.openDevTools();

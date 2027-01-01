@@ -75,7 +75,7 @@ function App() {
       <nav className="sidebar">
         <div className="sidebar-header">
           <h1>OSINT Platform</h1>
-          <p className="version">v0.1.1</p>
+          <p className="version">v0.1.3</p>
         </div>
 
         {userId && (
@@ -158,6 +158,37 @@ function App() {
               ⚙️ Settings
             </Link>
           </li>
+          <li style={{ borderTop: '1px solid var(--border-color)', paddingTop: 10, marginTop: 10 }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>MONITORING</span>
+          </li>
+          {userId && (
+            <>
+              <li>
+                <Link
+                  to="/logs"
+                  className={location.pathname === '/logs' ? 'active' : ''}
+                >
+                  📋 Logs
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/metrics"
+                  className={location.pathname === '/metrics' ? 'active' : ''}
+                >
+                  📊 Metrics
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/webhooks"
+                  className={location.pathname === '/webhooks' ? 'active' : ''}
+                >
+                  🪝 Webhooks
+                </Link>
+              </li>
+            </>
+          )}
         </ul>
 
         <div className="sidebar-footer">

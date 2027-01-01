@@ -27,7 +27,7 @@ function DossierSearch({ username, displayName }) {
         <>
           <p className="posts-note" role="status">
             {result.found.length} page(s) show this handle out of {result.sites_checked} sites checked
-            ({result.unverified} claimed but did not show it). Leads only: the same name can belong to someone else.
+            ({result.unverified} reported but not proven). Leads only: the same name can belong to someone else.
           </p>
           <ul style={{ columns: 3, listStyle: 'none', padding: 0 }}>
             {result.found.map((f) => (

@@ -332,10 +332,11 @@ class FollowerTracker:
         the first post already saved. posts.media_urls lists the saved files.
         """
         conn = connect(self.db_path)
-        target_id = conn.execute(
-            "SELECT id FROM targets WHERE platform=? AND username=?",
+        target = conn.execute(
+            "SELECT id, user_id, provider_override FROM targets WHERE platform=? AND username=?",
             (self.platform, self.username),
-        ).fetchone()["id"]
+        ).fetchone()
+        target_id = target["id"]
         # A limited run leaves older posts out, so a later full run must not stop at its posts.
         kind = "recent_posts" if limit else "posts"
         caught_up = conn.execute(
@@ -349,8 +350,11 @@ class FollowerTracker:
         conn.commit()
         seen = new = 0
         try:
-            profile = Profile(platform=self.platform, user_id=None, username=self.username)
-            for post in islice(self.adapter.get_posts(profile), limit):
+            adapter = self.adapter
+            if target["provider_override"]:
+                adapter = PROVIDERS[target["provider_override"]](Path("sessions"))
+            profile = Profile(platform=self.platform, user_id=target["user_id"], username=self.username)
+            for post in islice(adapter.get_posts(profile), limit):
                 row = conn.execute(
                     "SELECT media_urls FROM posts WHERE platform=? AND post_id=?",
                     (self.platform, post.post_id),

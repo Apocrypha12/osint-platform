@@ -1,14 +1,13 @@
-"""Run with: python -m pytest tests"""
+"""Insights, sentiment, credits, public pages and hashtag tools."""
+import json
+
 import pytest
 
-import claude_client
 import credits
 import insights
 import sentiment
 import seo_generator
-import tools
 from db import connect, init_db
-from feature_error import FeatureError
 
 
 @pytest.fixture
@@ -35,80 +34,89 @@ def conn(tmp_path):
     conn.close()
 
 
-@pytest.fixture
-def claude(monkeypatch):
-    def reply(system, data, schema, effort):
-        if "results" in schema["properties"]:
-            return {"results": [{"id": c["id"], "sentiment": "positive"} for c in data["comments"]] + [{"id": 99, "sentiment": "negative"}]}
-        return {name: f"about {name}" for name in schema["required"]}
-
-    monkeypatch.setattr(claude_client, "ask_json", reply)
+def fake_sentiment(prompt, schema):
+    comments = json.loads(prompt[prompt.index("["):])
+    return json.dumps({"results": [
+        *({"id": c["id"], "sentiment": "positive", "confidence": 0.9} for c in comments),
+        {"id": 99, "sentiment": "negative", "confidence": 0.9},
+    ]})
 
 
-def test_insights_are_saved_and_charged_once(conn, claude):
+def test_insights_are_saved_and_later_ones_keep_the_rest(conn, monkeypatch):
+    monkeypatch.setattr(insights, "ask", lambda prompt: "an answer")
     insights.generate_insights(conn, 1, ["persona", "mbti"])
-    assert set(insights.get_insights(conn, 1)) == {"persona", "mbti"}
-    assert credits.get_balance(conn) == 95
+    insights.refresh_module(conn, 1, "location")
+    assert set(insights.get_insights(conn, 1)) == {"persona", "mbti", "location"}
 
 
-def test_failed_analysis_is_free(conn, monkeypatch):
-    def fail(*args, **kwargs):
-        raise FeatureError("down")
+def test_a_failed_insight_saves_nothing(conn, monkeypatch):
+    def fail(prompt):
+        raise ValueError("down")
 
-    monkeypatch.setattr(claude_client, "ask_json", fail)
-    for action in (lambda: insights.generate_insights(conn, 1, ["persona"]), lambda: sentiment.analyze_comments(conn, 1)):
-        with pytest.raises(FeatureError, match="down"):
-            action()
-    assert credits.get_balance(conn) == 100
-
-
-def test_no_request_without_enough_credits(conn, monkeypatch):
-    credits.get_balance(conn)
-    credits._add(conn, -98, "insights")
-    monkeypatch.setattr(claude_client, "ask_json", lambda *a, **k: pytest.fail("Claude was called"))
-    with pytest.raises(FeatureError, match="Not enough credits"):
+    monkeypatch.setattr(insights, "ask", fail)
+    with pytest.raises(ValueError, match="down"):
         insights.generate_insights(conn, 1, ["persona"])
+    assert insights.get_insights(conn, 1) is None
 
 
-def test_sentiment_skips_unknown_ids_and_finished_comments(conn, claude):
-    assert sentiment.analyze_comments(conn, 1)["counts"] == {"positive": 2, "negative": 0, "neutral": 0}
-    with pytest.raises(FeatureError, match="no new comments"):
-        sentiment.analyze_comments(conn, 1)
-    assert credits.get_balance(conn) == 98
+def test_unknown_insight_is_refused_before_asking(conn, monkeypatch):
+    monkeypatch.setattr(insights, "ask", lambda prompt: pytest.fail("Claude was called"))
+    with pytest.raises(ValueError, match="Unknown insight"):
+        insights.generate_insights(conn, 1, ["horoscope"])
 
 
-def test_target_with_analysis_can_be_deleted(conn, claude):
+def test_sentiment_skips_unknown_ids_and_finished_comments(conn, monkeypatch):
+    monkeypatch.setattr(sentiment, "ask", fake_sentiment)
+    assert sentiment.batch_analyze_comments(conn, 1) == {"positive": 2, "negative": 0, "neutral": 0, "analyzed": 2}
+    assert sentiment.get_sentiment_stats(conn, 1)["positive"]["count"] == 2
+    with pytest.raises(ValueError, match="no new comments"):
+        sentiment.batch_analyze_comments(conn, 1)
+
+
+def test_target_with_analysis_can_be_deleted(conn, monkeypatch):
+    monkeypatch.setattr(insights, "ask", lambda prompt: "an answer")
+    monkeypatch.setattr(sentiment, "ask", fake_sentiment)
     insights.generate_insights(conn, 1, ["persona"])
-    sentiment.analyze_comments(conn, 1)
+    sentiment.batch_analyze_comments(conn, 1)
     conn.execute("DELETE FROM targets WHERE id = 1")
     assert conn.execute("SELECT COUNT(*) FROM comment_sentiment").fetchone()[0] == 0
 
 
-def test_payment_is_credited_once(conn):
-    assert credits.finish_checkout(conn, "cs_other", paid=True) == {"granted": 0}
-    for _ in range(2):
-        credits.start_checkout(conn, "starter", "cs_1")
-        assert credits.open_checkouts(conn) == ["cs_1"]
-        credits.finish_checkout(conn, "cs_1", paid=True)
-    credits.start_checkout(conn, "pro", "cs_2")
-    assert credits.finish_checkout(conn, "cs_2", paid=False) == {"granted": 0}
-    assert credits.get_balance(conn) == 150
+def test_credits_are_charged_refunded_and_never_go_below_zero(conn):
+    user = credits.sign_in(conn, " Me@Example.com ")["id"]
+    assert credits.sign_in(conn, "me@example.com")["id"] == user
+    cost = credits.deduct_credits(conn, user, "insights:generate")
+    assert credits.get_user_credits(conn, user) == 95
+    credits.refund_credits(conn, user, cost, "insights:generate")
+    assert credits.get_user_credits(conn, user) == 100
+    conn.execute("UPDATE user_credits SET credits_balance = 1")
+    conn.commit()
+    with pytest.raises(ValueError, match="INSUFFICIENT_CREDITS"):
+        credits.deduct_credits(conn, user, "insights:generate")
+    assert credits.get_user_credits(conn, user) == 1
+    assert len(credits.get_transaction_history(conn, user)) == 2
 
 
-def test_public_page(conn, tmp_path):
-    result = seo_generator.export_page(conn, 1, "https://example.com/", tmp_path)
-    page = (tmp_path / "instagram" / "some.one" / "index.html").read_text(encoding="utf-8")
-    assert result["path"].endswith("index.html")
-    assert "1,234 followers" in page and "<b>Some" not in page and page.count("</script>") == 1
-    assert "https://example.com/instagram/some.one/" in (tmp_path / "sitemap.xml").read_text()
-    conn.execute("UPDATE profile_snapshots SET is_private = 1")
-    with pytest.raises(FeatureError, match="private"):
-        seo_generator.export_page(conn, 1, "", tmp_path)
+def test_a_purchase_is_credited_once(conn):
+    user = credits.sign_in(conn, "me@example.com")["id"]
+    assert credits.grant_purchase(conn, user, "starter", "cs_1") == {"granted": 50, "duplicate": False}
+    assert credits.grant_purchase(conn, user, "starter", "cs_1") == {"granted": 0, "duplicate": True}
+    assert credits.get_user_credits(conn, user) == 150
 
 
-def test_tools(conn):
-    assert tools.check_reach(conn, 1)["change_percent"] == -50
-    conn.execute("UPDATE posts SET like_count = 3 WHERE post_id = 'p1'")
-    with pytest.raises(FeatureError, match="visible likes"):
-        tools.check_reach(conn, 1)
-    assert {"#travel", "#sea", "#wanderlust"} <= set(tools.suggest_hashtags(conn, "travel")["hashtags"])
+def test_public_page_escapes_names(conn):
+    conn.execute("UPDATE posts SET caption = '<script>alert(1)</script>' WHERE post_id = 'p1'")
+    seo_generator.generate_seo_pages_for_target(conn, 1)
+    assert len(seo_generator.list_all_pages(conn)) == len(seo_generator.PAGE_TYPES)
+    page = seo_generator.render_page(conn, "/instagram/some.one/posts")
+    assert "<script>alert" not in page
+    assert "<b>Some" not in seo_generator.render_page(conn, "/instagram/some.one/profile")
+
+
+def test_hashtags_include_ones_used_with_the_keyword(conn):
+    assert {"#travel", "#sea"} <= set(seo_generator.generate_hashtag_suggestions(conn, "travel")["hashtags"])
+
+
+def test_reach_check_reports_a_drop_in_likes(conn):
+    result = seo_generator.check_shadowban(conn, "some.one")
+    assert (result["change_percent"], result["risk"]) == (-50, "Medium")

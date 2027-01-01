@@ -85,7 +85,7 @@ def show_domain(r):
 
 def show_username(r):
     yield (f"{len(r['found'])} pages show this name, out of {r['sites_checked']} sites checked "
-           f"({r['unverified']} claimed but not confirmed)")
+           f"({r['unverified']} reported but not proven)")
     yield from (f"  {f['confidence']:<9} {f['site']}: {f['url']}" for f in r["found"])
     yield from show_changes(r)
 

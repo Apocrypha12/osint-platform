@@ -30,6 +30,7 @@ function PostGrid({ targetId, owner, onOpen, onDownload, busy }) {
   const [runningFor, setRunningFor] = useState(null);
   const [message, setMessage] = useState(null);
   const [viewing, setViewing] = useState(null);
+  const [paid, setPaid] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -44,6 +45,9 @@ function PostGrid({ targetId, owner, onOpen, onDownload, busy }) {
     };
     setMessage(null);
     refresh();
+    window.api.getTargets().then((targets) => {
+      if (active) setPaid(targets.find((t) => t.id === targetId)?.provider_override === 'hikerapi');
+    });
     const timer = setInterval(refresh, REFRESH_MS);
     return () => {
       active = false;
@@ -74,6 +78,9 @@ function PostGrid({ targetId, owner, onOpen, onDownload, busy }) {
           </button>
         )}
       </div>
+      {paid && !running && (
+        <p className="posts-note">This target goes through HikerAPI. Each page of posts is one paid request.</p>
+      )}
       {running && <p className="posts-note">Getting posts, about 3 seconds each. They appear here as they arrive.</p>}
       {message && <p className="posts-note">{message}</p>}
       <div className="photo-grid">

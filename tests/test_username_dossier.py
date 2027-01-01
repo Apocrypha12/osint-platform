@@ -24,7 +24,7 @@ class FakePage:
 
 def pages(by_url):
     def get(url, timeout, follow_redirects):
-        status, text = by_url[url]
+        status, text = by_url.get(url, (404, ""))
         return FakePage(status, text)
     return get
 
@@ -50,6 +50,34 @@ def test_display_name_on_the_page_makes_a_hit_likely(monkeypatch):
     result = username_dossier.find_handle("sam", display_name="Sam Jones")
 
     assert result["found"][0]["confidence"] == "likely"
+
+
+def test_drops_a_site_that_shows_any_name(monkeypatch):
+    def echo(url, timeout, follow_redirects):
+        return FakePage(200, f"Log in to see {url.rsplit('/', 1)[1]}")
+
+    monkeypatch.setattr(username_dossier.subprocess, "run", fake_maigret(claimed("Echo", "https://e.test/sam")))
+    monkeypatch.setattr(username_dossier.httpx, "get", echo)
+    result = username_dossier.find_handle("sam")
+
+    assert result["found"] == []
+    assert result["unverified"] == 1
+
+
+@pytest.mark.parametrize("url, control", [
+    ("https://github.test/git", "https://github.test/"),
+    ("https://sam.blog.test", ".blog.test"),
+])
+def test_made_up_name_replaces_only_the_username(monkeypatch, url, control):
+    name, seen = ("git" if "github" in url else "sam"), []
+
+    def get(address, timeout, follow_redirects):
+        seen.append(address)
+        return FakePage(200 if address == url else 404, name)
+
+    monkeypatch.setattr(username_dossier.httpx, "get", get)
+    assert username_dossier._tier(url, name, "") == "candidate"
+    assert control in seen[1] and "zq" in seen[1]
 
 
 def test_drops_pages_that_do_not_show_the_handle_or_do_not_load(monkeypatch):

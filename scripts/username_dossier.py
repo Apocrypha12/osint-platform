@@ -1,6 +1,7 @@
 """Username check across Maigret's site database, run as its command-line tool, then checked against each page."""
 import json
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,7 @@ PAGE_TIMEOUT = 10
 VERIFY_WORKERS = 10
 NOTE = {
     "likely": "the page shows this handle and the person's display name",
-    "candidate": "the page shows this handle; nothing else ties it to the target",
+    "candidate": "the site has a page for this handle; nothing else ties it to the target",
 }
 
 
@@ -62,15 +63,23 @@ def find_handle(username: str, top_sites: int = 50, display_name: str = "", db=N
 
 
 def _tier(url: str, username: str, display_name: str):
+    text = _page(url)
+    if text is None or username.lower() not in text:
+        return None
+    if display_name.strip() and display_name.strip().lower() in text:
+        return "likely"
+    # Some sites repeat any name from the address, so a page for a made-up name must not look the same.
+    made_up = f"zq{secrets.token_hex(6)}"
+    start = url.lower().rfind(username.lower())
+    if start < 0 or made_up in (_page(url[:start] + made_up + url[start + len(username):]) or ""):
+        return None
+    return "candidate"
+
+
+def _page(url: str):
+    """The page as lower-case text, or None when it does not load."""
     try:
         response = httpx.get(url, timeout=PAGE_TIMEOUT, follow_redirects=True)
     except httpx.HTTPError:
         return None
-    if response.status_code != 200:
-        return None
-    text = response.text.lower()
-    if username.lower() not in text:
-        return None
-    if display_name.strip() and display_name.strip().lower() in text:
-        return "likely"
-    return "candidate"
+    return response.text.lower() if response.status_code == 200 else None

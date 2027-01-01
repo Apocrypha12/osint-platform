@@ -12,6 +12,7 @@ import requests
 from adapter import Capability
 from db import connect, utcnow_iso
 from models import Profile
+from adapters.public_page import ProfileUnavailable
 from registry import PROVIDERS
 from adapters.backoff import next_poll_at
 from adapters.bypass_log import disabled_strategies, log_attempts
@@ -111,6 +112,8 @@ class FollowerTracker:
             conn.commit()
             return {"followers": profile.follower_count, "posts": profile.post_count}
         except Exception as e:
+            if target and isinstance(e, ProfileUnavailable):
+                self._set_target_status(conn, target["id"], "not_found")
             self._finish_run(conn, run_id, "error", 0, str(e))
             conn.commit()
             raise

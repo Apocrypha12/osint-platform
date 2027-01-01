@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import StrategyHealthPanel from '../components/StrategyHealthPanel';
 import InstagramLogin from '../components/InstagramLogin';
+import { parseAccount } from '../components/parseAccount';
 import { platformName } from '../components/platforms';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Instagram.css';
@@ -21,6 +22,8 @@ export default function Targets() {
   const [reprobing, setReprobing] = useState(null);
   const [instagramView, setInstagramView] = useState(false);
   const [loginNeeded, setLoginNeeded] = useState(false);
+  const [checking, setChecking] = useState([]);
+  const [added, setAdded] = useState(null);
 
   const load = async () => {
     if (!window.api) {
@@ -36,10 +39,10 @@ export default function Targets() {
   }, []);
 
   useEffect(() => {
-    if (!fetching) return undefined;
+    if (!fetching && !checking.length) return undefined;
     const timer = window.setInterval(load, 5000);
     return () => window.clearInterval(timer);
-  }, [fetching]);
+  }, [fetching, checking.length]);
 
   const fetchRecentPosts = async () => {
     setFetching(true);
@@ -56,11 +59,24 @@ export default function Targets() {
       setError('Electron IPC not available. Use the Electron app, not a browser tab.');
       return;
     }
-    const name = username.trim().replace(/^@/, '');
-    if (!name) return;
-
-    await window.api.addTarget({ platform, username: name, interval });
+    if (!username.trim()) return;
+    let account;
+    try {
+      account = parseAccount(username, platform);
+    } catch (e) {
+      setError(e.message);
+      return;
+    }
+    setError(null);
+    setAdded(null);
     setUsername('');
+    setPlatform(account.platform);
+    const { id } = await window.api.addTarget({ ...account, interval });
+    setChecking((ids) => [...ids, id]);
+    await load();
+    const result = await window.api.checkTarget(id);
+    setChecking((ids) => ids.filter((other) => other !== id));
+    setAdded({ id, ok: result.ok, text: result.output || 'Stopped. What was saved so far is kept.' });
     await load();
   };
 
@@ -118,7 +134,7 @@ export default function Targets() {
           aria-label="Username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="Username to add"
+          placeholder="Username or profile link"
         />
         <span className="ig-muted">every</span>
         <input
@@ -132,6 +148,17 @@ export default function Targets() {
         <button type="submit" className="ig-btn primary">Add</button>
       </form>
 
+      {checking.length > 0 && (
+        <p className="ig-note ig-muted" role="status">
+          Checking the account and getting its newest posts, up to 50. This can take a few minutes; you can keep using
+          the app.
+        </p>
+      )}
+      {added && (
+        <p className={`ig-note ${added.ok ? 'ig-muted' : 'ig-error'}`} role="status">
+          {added.text}{' '}{added.ok && <Link to={`/profile/${added.id}`}>Open the profile</Link>}
+        </p>
+      )}
       {platform === 'x' && (
         <p className="ig-note ig-muted">
           X only answers through its paid API. To add your token, run scripts\set_x_token.ps1 in the app folder, then
@@ -188,7 +215,9 @@ export default function Targets() {
                 <div><b>{formatCount(t.follower_count)}</b><span>followers</span></div>
                 <div><b>{formatCount(t.following_count)}</b><span>following</span></div>
               </div>
-              <span className={`ig-tag ${statusOf(t)}`}>{statusOf(t).replace(/_/g, ' ')}</span>
+              {checking.includes(t.id)
+                ? <span className="ig-tag">Checking…</span>
+                : <span className={`ig-tag ${statusOf(t)}`}>{statusOf(t).replace(/_/g, ' ')}</span>}
               <div className="ig-muted">
                 {t.saved_posts || 0} saved post{t.saved_posts !== 1 ? 's' : ''}
                 {t.bypass_strategy && (

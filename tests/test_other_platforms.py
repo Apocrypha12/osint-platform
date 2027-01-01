@@ -134,3 +134,12 @@ def test_x_says_what_is_missing(tmp_path, monkeypatch):
 
 def test_x_is_marked_as_paid(tmp_path):
     assert adapter("x", tmp_path).paid and not adapter("tiktok", tmp_path).paid
+
+
+def test_a_tiktok_account_without_videos_is_not_an_error(tmp_path, monkeypatch):
+    class Empty(FakeYoutube):
+        def extract_info(self, url, **kwargs):
+            raise tiktok.DownloadError("ERROR: [tiktok:user] a: This account does not have any videos posted")
+
+    monkeypatch.setattr(tiktok, "YoutubeDL", Empty)
+    assert list(adapter("tiktok", tmp_path).get_posts(Profile("tiktok", "1", "a"))) == []

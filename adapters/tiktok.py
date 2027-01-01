@@ -17,6 +17,12 @@ DATA_RE = re.compile(
 )
 
 
+class _Silent:
+    """yt-dlp prints its errors as well as raising them; raising is enough."""
+    def debug(self, message): pass
+    warning = error = debug
+
+
 class TikTokAdapter(PlatformAdapter):
     platform = "tiktok"
     capabilities = Capability.PROFILE | Capability.POSTS
@@ -46,7 +52,7 @@ class TikTokAdapter(PlatformAdapter):
     def get_posts(self, profile: Profile, limit: int = None):
         """Yield videos newest first (pinned ones may lead)."""
         try:
-            with YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": True}) as reader:
+            with YoutubeDL({"quiet": True, "no_warnings": True, "logger": _Silent(), "extract_flat": True}) as reader:
                 listing = reader.extract_info(f"https://www.tiktok.com/@{profile.username}", download=False, process=False)
                 for item in listing["entries"]:
                     yield Post(
@@ -59,13 +65,15 @@ class TikTokAdapter(PlatformAdapter):
                         cover_url=next((t["url"] for t in item.get("thumbnails") or []), None),
                     )
         except DownloadError as error:
+            if "does not have any videos" in str(error):
+                return
             raise RuntimeError(f"TikTok did not list the videos: {_plain(error)}")
 
     def save_media(self, post: Post, folder: Path) -> list[str] | None:
         """Save the cover and the video, and fill in the likes the list left out. None means try again later."""
         name = f"{post.post_id}_1.mp4"
         # Windows plays H.264 everywhere; TikTok's other files need a paid codec.
-        options = {"quiet": True, "no_warnings": True, "noprogress": True, "outtmpl": str(folder / name),
+        options = {"quiet": True, "no_warnings": True, "logger": _Silent(), "noprogress": True, "outtmpl": str(folder / name),
                    "format": "b[vcodec^=h264]/b[vcodec^=avc]/b", "overwrites": True}
         try:
             cover = folder / f"{post.post_id}.jpg"

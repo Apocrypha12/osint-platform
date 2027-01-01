@@ -121,6 +121,12 @@ def main():
         help="Save all posts of one target and exit",
     )
     parser.add_argument(
+        "--check",
+        type=int,
+        metavar="TARGET_ID",
+        help="Check one target now, save its newest posts, and exit",
+    )
+    parser.add_argument(
         "--recent-posts",
         type=int,
         metavar="LIMIT",
@@ -154,6 +160,13 @@ def main():
 
     if args.posts:
         save_posts(db_path, args.posts, not args.no_media)
+        return
+
+    if args.check:
+        try:
+            print(SerialScheduler(db_path, adapter_factory, save_media=not args.no_media).check_now(args.check))
+        except ValueError as exc:
+            raise SystemExit(str(exc))
         return
 
     if args.recent_posts:

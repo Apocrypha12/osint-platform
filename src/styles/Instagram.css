@@ -150,6 +150,10 @@
   margin-bottom: 16px;
 }
 
+.ig-note a {
+  color: var(--link);
+}
+
 .ig-error {
   margin-bottom: 16px;
   color: #ff6b6b;

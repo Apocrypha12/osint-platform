@@ -166,6 +166,18 @@ function runScheduler(args) {
   });
 }
 
+// New targets are checked one after another, each once nothing else is running.
+let checks = Promise.resolve();
+
+function checkTarget(targetId) {
+  const check = checks.then(async () => {
+    while (schedulerProcess) await new Promise((resolve) => setTimeout(resolve, 1000));
+    return runScheduler(['--check', String(targetId)]);
+  });
+  checks = check.catch(() => {});
+  return check;
+}
+
 async function fetchPosts(targetId) {
   if (schedulerProcess) return runScheduler([]);
   postsTargetId = targetId;
@@ -596,6 +608,8 @@ function registerHandlers() {
     );
     return { ok: true, id };
   });
+
+  ipcMain.handle('check-target', (_event, targetId) => checkTarget(targetId));
 
   ipcMain.handle('get-targets', () =>
     all(`SELECT t.*, s.interval_seconds / 3600.0 AS interval_hours, s.next_due_at,

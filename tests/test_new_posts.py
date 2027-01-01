@@ -88,3 +88,31 @@ def test_paid_targets_are_never_fetched_automatically(setup):
     setup.account.posts.append("p3")
     assert setup.tracker.poll_new_posts() == {"skipped": "each request is paid"}
     assert setup.account.reads == 0
+
+
+def scheduled(setup, factory):
+    from scheduler import SerialScheduler
+
+    queue = SerialScheduler(setup.tracker.db_path, factory, save_media=False)
+    queue.add_target("tiktok", "a")
+    return queue
+
+
+def test_a_new_target_is_checked_at_once_with_its_posts(setup):
+    queue = scheduled(setup, lambda platform: SimpleNamespace(
+        supports=setup.account.supports, paid=False, capabilities=setup.account.capabilities,
+        get_profile=setup.account.get_profile, get_posts=setup.account.get_posts))
+    assert queue.check_now(1) == "Done: 2 post(s) saved."
+    assert queue._next_due() is None
+
+
+def test_a_name_that_does_not_exist_is_marked(setup):
+    from adapters.public_page import ProfileUnavailable
+
+    def missing(username):
+        raise ProfileUnavailable("No public TikTok profile found for a")
+
+    queue = scheduled(setup, lambda platform: SimpleNamespace(get_profile=missing))
+    with pytest.raises(ValueError, match="No public TikTok profile"):
+        queue.check_now(1)
+    assert setup.conn.execute("SELECT status FROM targets").fetchone()["status"] == "not_found"

@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   addTarget: (payload) => ipcRenderer.invoke('add-target', payload),
+  checkTarget: (targetId) => ipcRenderer.invoke('check-target', targetId),
   getTargets: () => ipcRenderer.invoke('get-targets'),
   cases: {
     list: () => ipcRenderer.invoke('cases:list'),

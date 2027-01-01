@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from adapter import Capability
 from db import connect, utcnow_iso
 from tracker import FollowerTracker
 
@@ -116,6 +117,39 @@ class SerialScheduler:
             print(f"  ERROR: {exc}")
             self.failed += 1
             self._mark_failure(row)
+
+    def check_now(self, target_id: int, posts: int = 50) -> str:
+        """Check one target right away and get its newest posts. Returns what happened in a sentence."""
+        conn = connect(self.db_path)
+        try:
+            row = conn.execute(
+                """SELECT s.*, t.platform, t.username, t.provider_override
+                   FROM target_schedule s JOIN targets t ON t.id = s.target_id WHERE t.id = ?""",
+                (target_id,),
+            ).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            raise ValueError(f"No target with id {target_id}")
+        row = dict(row)
+        name = row["username"]
+        try:
+            adapter = self.adapter_factory(row["platform"])
+            tracker = FollowerTracker(self.db_path, adapter, row["platform"], name, self.save_media)
+            profile = tracker.poll_profile()
+        except Exception as exc:
+            self._mark_failure(row)
+            reason = "there is no such profile" if str(exc) == "Profile is not_found" else exc
+            raise ValueError(f"{name}: {reason}") from None
+        self._mark_success(row)
+        followers = profile.get("followers")
+        print(f"{name}: found" + (f", {followers:,} followers" if followers is not None else ""), flush=True)
+        if not adapter.supports(Capability.POSTS) or adapter.paid or row["provider_override"]:
+            return "Done."
+        try:
+            return f"Done: {tracker.poll_posts(limit=posts)['new']} post(s) saved."
+        except Exception as exc:
+            return f"The profile is saved, but not all posts: {exc}"
 
     def _mark_success(self, row: dict) -> None:
         """Update schedule after successful poll."""

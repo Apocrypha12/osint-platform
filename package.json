@@ -1,0 +1,54 @@
+{
+  "name": "osint-platform",
+  "version": "0.1.0",
+  "description": "Multi-platform OSINT collection and analysis system",
+  "main": "src/main.js",
+  "homepage": "./",
+  "author": "OSINT Platform",
+  "license": "MIT",
+  "scripts": {
+    "dev": "concurrently \"npm run electron\" \"npm run react-start\"",
+    "react-start": "react-scripts start",
+    "react-build": "react-scripts build",
+    "electron": "wait-on http://localhost:3000 && electron .",
+    "electron-dev": "concurrently \"npm run react-start\" \"wait-on http://localhost:3000 && electron .\"",
+    "electron-build": "npm run react-build && electron-builder",
+    "build": "npm run react-build && npm run electron-build",
+    "start": "electron ."
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "electron-squirrel-startup": "^1.1.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.8.0",
+    "recharts": "^2.5.0"
+  },
+  "devDependencies": {
+    "concurrently": "^7.6.0",
+    "electron": "^27.0.0",
+    "electron-builder": "^24.6.4",
+    "react-scripts": "5.0.1",
+    "wait-on": "^7.0.1"
+  },
+  "build": {
+    "appId": "com.osint.platform",
+    "productName": "OSINT Platform",
+    "directories": {
+      "buildResources": "assets",
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "public/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  }
+}

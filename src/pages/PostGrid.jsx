@@ -25,7 +25,7 @@ function PostBadge({ files }) {
   return null;
 }
 
-function PostGrid({ targetId, platform, owner, onOpen, onDownload, busy }) {
+function PostGrid({ targetId, platform, total, owner, onOpen, onDownload, busy }) {
   const [posts, setPosts] = useState([]);
   const [runningFor, setRunningFor] = useState(null);
   const [message, setMessage] = useState(null);
@@ -71,7 +71,7 @@ function PostGrid({ targetId, platform, owner, onOpen, onDownload, busy }) {
   return (
     <div className="section">
       <div className="posts-header">
-        <h3>Posts ({posts.length} saved)</h3>
+        <h3>Posts ({total > 0 ? `${formatCount(posts.length)} of ${formatCount(total)}` : posts.length} saved)</h3>
         {running ? (
           <button className="btn btn-danger" onClick={() => window.api.stopScheduler()}>Stop</button>
         ) : (
@@ -80,6 +80,12 @@ function PostGrid({ targetId, platform, owner, onOpen, onDownload, busy }) {
           </button>
         )}
       </div>
+      {isInstagram && !paid && !running && posts.length > 0 && total > posts.length && (
+        <p className="posts-note">
+          Get more posts looks for the rest. Instagram hides some posts from visitors who are not logged in, so the
+          number saved can stay below the total.
+        </p>
+      )}
       {paid && !running && (
         <p className="posts-note">This target goes through {paid}, which charges for reading posts.</p>
       )}

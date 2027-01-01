@@ -106,7 +106,7 @@ function Profile() {
           </div>
           <div className="ig-stats">
             {(isInstagram || profile.post_count != null) && <span><b>{formatCount(profile.post_count)}</b> posts</span>}
-            <span><b>{formatCount(profile.follower_count)}</b> followers</span>
+            <span title={profile.follower_count?.toLocaleString()}><b>{formatCount(profile.follower_count)}</b> followers</span>
             {(isInstagram || profile.following_count != null) && (
               <span><b>{formatCount(profile.following_count)}</b> following</span>
             )}
@@ -126,6 +126,7 @@ function Profile() {
         <PostGrid
           targetId={Number(id)}
           platform={profile.platform}
+          total={profile.post_count}
           owner={owner}
           onOpen={openLive}
           onDownload={downloadPost}

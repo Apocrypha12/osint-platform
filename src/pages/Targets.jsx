@@ -212,14 +212,14 @@ export default function Targets() {
               </div>
               <div className="ig-counts">
                 <div><b>{formatCount(t.post_count)}</b><span>posts</span></div>
-                <div><b>{formatCount(t.follower_count)}</b><span>followers</span></div>
+                <div title={t.follower_count?.toLocaleString()}><b>{formatCount(t.follower_count)}</b><span>followers</span></div>
                 <div><b>{formatCount(t.following_count)}</b><span>following</span></div>
               </div>
               {checking.includes(t.id)
                 ? <span className="ig-tag">Checking…</span>
                 : <span className={`ig-tag ${statusOf(t)}`}>{statusOf(t).replace(/_/g, ' ')}</span>}
               <div className="ig-muted">
-                {t.saved_posts || 0} saved post{t.saved_posts !== 1 ? 's' : ''}
+                {t.post_count > 0 ? `${formatCount(t.saved_posts || 0)} of ${formatCount(t.post_count)} posts saved` : `${t.saved_posts || 0} posts saved`}
                 {t.bypass_strategy && (
                   <span title={`Last successful bypass: ${t.bypass_at}`}> · via {t.bypass_strategy}</span>
                 )}

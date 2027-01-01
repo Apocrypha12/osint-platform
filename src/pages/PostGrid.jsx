@@ -1,12 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import PostViewer from './PostViewer';
+import { formatCount } from '../components/InstagramAvatar';
 
 const REFRESH_MS = 3000;
-const formatCount = (n) => (n == null || n < 0 ? '—' : n.toLocaleString());
-
 const savedFiles = (post) => JSON.parse(post.media_urls || '[]');
 
-function PostGrid({ targetId, onOpen, onDownload, busy }) {
+// Instagram marks carousels and videos in a tile's top-right corner.
+function PostBadge({ files }) {
+  if (files.length > 1) {
+    return (
+      <svg className="ig-badge" viewBox="0 0 24 24" role="img" aria-label={`${files.length} items`}>
+        <rect x="3" y="7" width="14" height="14" rx="3" />
+        <path d="M8 3h10a3 3 0 0 1 3 3v10h-2V6a1 1 0 0 0-1-1H8z" />
+      </svg>
+    );
+  }
+  if (files[0]?.endsWith('.mp4')) {
+    return (
+      <svg className="ig-badge" viewBox="0 0 24 24" role="img" aria-label="Video">
+        <path d="M6 4l14 8-14 8z" />
+      </svg>
+    );
+  }
+  return null;
+}
+
+function PostGrid({ targetId, owner, onOpen, onDownload, busy }) {
   const [posts, setPosts] = useState([]);
   const [runningFor, setRunningFor] = useState(null);
   const [message, setMessage] = useState(null);
@@ -62,10 +81,10 @@ function PostGrid({ targetId, onOpen, onDownload, busy }) {
           <div key={post.id} className="photo-card">
             <button className="photo-open" title={post.caption || ''} onClick={() => (savedFiles(post).length ? setViewing(post) : onOpen(post.url))}>
               <img src={`media://${post.platform}/${post.post_id}.jpg`} alt={post.caption || 'Post'} loading="lazy" />
-              {savedFiles(post).length > 1 && <em className="photo-count">{savedFiles(post).length}</em>}
+              <PostBadge files={savedFiles(post)} />
               <span>
-                {new Date(post.taken_at).toLocaleDateString()} · ❤️ {formatCount(post.like_count)} · 💬{' '}
-                {formatCount(post.comment_count)}
+                <b>♥ {formatCount(post.like_count)}</b>
+                <b>💬 {formatCount(post.comment_count)}</b>
               </span>
             </button>
             <button className="photo-download" disabled={busy} onClick={() => onDownload(post.post_id)}>
@@ -78,6 +97,7 @@ function PostGrid({ targetId, onOpen, onDownload, busy }) {
         <PostViewer
           key={viewing.id}
           post={viewing}
+          owner={owner}
           files={savedFiles(viewing)}
           busy={busy}
           onClose={() => setViewing(null)}

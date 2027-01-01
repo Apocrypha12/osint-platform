@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 import html
+import json
+import tempfile
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from adapters import bypass_log
 from db import connect
 from timeline import get_timeline
 from evidence import EvidenceLog
@@ -27,6 +31,27 @@ def _table(rows, cols: list[str]) -> str:
         for r in rows
     )
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def _access_recovery(db_path: Path, targets) -> str:
+    """Bypass attempts per target: the strategy that recovered it, and the recent tries."""
+    conn = connect(db_path)
+    try:
+        parts = ["<h2>Access recovery</h2>"]
+        for t in targets:
+            attempts = bypass_log.last_attempts(conn, t["id"], 10)
+            if not attempts:
+                continue
+            last = bypass_log.last_success(conn, t["id"])
+            status = (f"Recovered via <b>{_esc(last['strategy'])}</b> at {_esc(last['at'])}"
+                      if last else "Still restricted, no strategy succeeded.")
+            parts.append(f"<p><b>{_esc(t['username'])}</b>: {status}</p>")
+            parts.append(_table(attempts, ["strategy", "ok", "http_status", "error", "created_at"]))
+        if len(parts) == 1:
+            parts.append("<p><i>no bypass attempts logged</i></p>")
+        return "".join(parts)
+    finally:
+        conn.close()
 
 
 def build_report(db_path: Path, target_id: int, out_path: Path,
@@ -160,6 +185,8 @@ def build_report(db_path: Path, target_id: int, out_path: Path,
         _table([dict(r) for r in media],
                ["kind", "source_id", "sha256", "bytes", "downloaded_at"]),
 
+        _access_recovery(db_path, [target]),
+
         "<h2>Timeline (300 recent events)</h2>",
         _table([dict(r) for r in timeline],
                ["kind", "ts", "actor", "text", "link"]),
@@ -271,7 +298,7 @@ def build_case_report(db_path: Path, case_id: int, out_path: Path,
 
         # Header
         f"<h1>Case: {_esc(case['name'])}</h1>",
-        f"<p>{_esc(case.get('description') or '')}</p>",
+        f"<p>{_esc(case['description'] or '')}</p>",
         "<p class='meta'><b>Evidence chain:</b> ",
     ]
 
@@ -295,6 +322,8 @@ def build_case_report(db_path: Path, case_id: int, out_path: Path,
         "<h2>Notes ({} total)</h2>".format(len(notes)),
         _table([dict(r) for r in notes],
                ["created_at", "platform", "username", "text"]),
+
+        _access_recovery(db_path, [dict(t) for t in targets]),
 
         "<h2>Case timeline (all events)</h2>",
         _table([dict(r) for r in timeline],
@@ -322,3 +351,75 @@ def export_case_report(db_path: Path, case_id: int,
     output_path = output_dir / filename
 
     return build_case_report(db_path, case_id, output_path, evidence_log_path)
+
+
+def build_case_manifest(db_path: Path, case_id: int) -> dict:
+    conn = connect(db_path)
+    try:
+        case = conn.execute("SELECT * FROM cases WHERE id=?", (case_id,)).fetchone()
+        if case is None:
+            raise ValueError(f"no case {case_id}")
+        targets = conn.execute(
+            """SELECT t.id, t.platform, t.username, t.status FROM targets t
+               JOIN case_targets ct ON ct.target_id = t.id
+               WHERE ct.case_id = ? ORDER BY t.id""",
+            (case_id,),
+        ).fetchall()
+        bypass_log.ensure_schema(conn)
+        return {
+            "case": {"id": case_id, "name": case["name"]},
+            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "targets": [dict(t) for t in targets],
+            "bypass_strategy_health": bypass_log.strategy_health(conn),
+            "bypass_strategy_state": bypass_log.strategy_state(conn),
+            "bypass_recovery": [
+                {
+                    "username": t["username"],
+                    "last_success": bypass_log.last_success(conn, t["id"]),
+                    "recent_attempts": bypass_log.last_attempts(conn, t["id"], 5),
+                }
+                for t in targets
+            ],
+        }
+    finally:
+        conn.close()
+
+
+def export_case_zip(db_path: Path, case_id: int,
+                    output_dir: Path | None = None,
+                    evidence_log_path: Path | None = None) -> Path:
+    """Write case_<id>.zip: report.html, manifest.json, and the evidence log if present."""
+    output_dir = output_dir or Path("reports")
+    output_dir.mkdir(exist_ok=True)
+    evidence_log_path = evidence_log_path or Path("evidence.jsonl")
+    out_path = output_dir / f"case_{case_id}.zip"
+    manifest = build_case_manifest(db_path, case_id)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        report_path = build_case_report(db_path, case_id, Path(tmp) / "report.html", evidence_log_path)
+        from scripts.weekly_digest import build_html as build_digest_html
+
+        conn = connect(db_path)
+        try:
+            digest = build_digest_html(conn)
+        finally:
+            conn.close()
+        with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(report_path, "report.html")
+            z.writestr("manifest.json", json.dumps(manifest, indent=2, default=str))
+            z.writestr("digest.html", digest)
+            if evidence_log_path.exists():
+                z.write(evidence_log_path, "evidence.jsonl")
+    return out_path
+
+
+if __name__ == "__main__":
+    import argparse
+    import os
+
+    parser = argparse.ArgumentParser(description="Export a case as a zip")
+    parser.add_argument("case_id", type=int)
+    parser.add_argument("--db", default=os.environ.get("OSINT_DB", "osint.db"))
+    parser.add_argument("--out", default="reports")
+    args = parser.parse_args()
+    print(export_case_zip(Path(args.db), args.case_id, Path(args.out)))

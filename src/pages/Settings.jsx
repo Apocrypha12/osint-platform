@@ -1,24 +1,39 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { errorText } from './featureHooks';
 import '../styles/Settings.css';
 
 function Settings() {
-  const [settings, setSettings] = useState({
-    pollingInterval: 24,
-    maxConcurrent: 1,
-    mediaDownload: true,
-    telegramBot: false,
-    botToken: '',
-    notifications: true,
-  });
+  const [settings, setSettings] = useState(null);
+  const [message, setMessage] = useState(null);
+
+  useEffect(() => {
+    window.api.getSettings().then(setSettings, (err) => setMessage(errorText(err)));
+  }, []);
 
   const handleChange = (key, value) => {
-    setSettings({ ...settings, [key]: value });
+    setMessage(null);
+    setSettings((current) => ({ ...current, [key]: value }));
   };
 
-  const handleSave = () => {
-    // TODO: Save settings to database
-    alert('Settings saved successfully!');
+  const perform = async (task, done) => {
+    try {
+      const saved = await task();
+      if (saved) setSettings(saved);
+      setMessage(done);
+    } catch (err) {
+      setMessage(errorText(err));
+    }
   };
+
+  const handleSave = () => perform(() => window.api.saveSettings(settings), 'Settings saved.');
+  const handleReset = () => {
+    if (window.confirm('Reset every setting, including the Telegram token?')) {
+      perform(() => window.api.resetSettings(), 'Settings reset.');
+    }
+  };
+  const handleTest = () => perform(() => window.api.testTelegram(), 'Test message sent.');
+
+  if (!settings) return <p role="status">{message || 'Loading settings…'}</p>;
 
   return (
     <div className="settings">
@@ -38,24 +53,27 @@ function Settings() {
               max="720"
               value={settings.pollingInterval}
               onChange={(e) =>
-                handleChange('pollingInterval', parseInt(e.target.value))
+                handleChange('pollingInterval', e.target.value)
               }
             />
-            <small>How often targets are polled by default</small>
+            <small>Used for targets you add from now on</small>
+          </div>
+
+          <div className="settings-group checkbox">
+            <input
+              type="checkbox"
+              id="autoPolling"
+              checked={settings.autoPolling}
+              onChange={(e) => handleChange('autoPolling', e.target.checked)}
+            />
+            <label htmlFor="autoPolling">Check Targets Automatically</label>
+            <small>Checks each target when it is due, while the app is open</small>
           </div>
 
           <div className="settings-group">
             <label>Max Concurrent Pollers</label>
-            <input
-              type="number"
-              min="1"
-              max="10"
-              value={settings.maxConcurrent}
-              onChange={(e) =>
-                handleChange('maxConcurrent', parseInt(e.target.value))
-              }
-            />
-            <small>CloakBrowser free tier allows 1 concurrent session</small>
+            <input type="number" value={1} disabled />
+            <small>Accounts are always checked one at a time, so platforms do not block you</small>
           </div>
         </div>
 
@@ -72,7 +90,7 @@ function Settings() {
               }
             />
             <label htmlFor="mediaDownload">Download Media Files</label>
-            <small>Automatically download posts, stories, and profile pictures</small>
+            <small>Keep the photos and videos of posts when getting posts</small>
           </div>
         </div>
 
@@ -89,7 +107,7 @@ function Settings() {
               }
             />
             <label htmlFor="notifications">Enable Notifications</label>
-            <small>Get alerts for new follows, posts, and engagement</small>
+            <small>Show a Windows notification for follow changes and new posts</small>
           </div>
 
           <div className="settings-group checkbox">
@@ -102,7 +120,7 @@ function Settings() {
               }
             />
             <label htmlFor="telegramBot">Enable Telegram Bot</label>
-            <small>Get updates via Telegram</small>
+            <small>Send the same alerts to Telegram</small>
           </div>
 
           {settings.telegramBot && (
@@ -110,13 +128,23 @@ function Settings() {
               <label>Telegram Bot Token</label>
               <input
                 type="password"
-                placeholder="Enter your bot token"
-                value={settings.botToken}
+                placeholder={settings.hasBotToken ? 'Saved. Enter a new one to replace it' : 'Enter your bot token'}
+                value={settings.botToken || ''}
                 onChange={(e) =>
                   handleChange('botToken', e.target.value)
                 }
               />
-              <small>Get this from @BotFather on Telegram</small>
+              <small>Get this from @BotFather on Telegram. It is stored encrypted on this computer</small>
+              <label htmlFor="telegramChatId" style={{ marginTop: 16 }}>Telegram Chat ID</label>
+              <input
+                type="text"
+                id="telegramChatId"
+                placeholder="For example 123456789"
+                value={settings.telegramChatId}
+                onChange={(e) => handleChange('telegramChatId', e.target.value)}
+              />
+              <small>@userinfobot on Telegram tells you yours. Send your bot any message first, or it may not write to you</small>
+              <button className="btn btn-secondary" style={{ marginTop: 16 }} onClick={handleTest}>Send test message</button>
             </div>
           )}
         </div>
@@ -134,10 +162,11 @@ function Settings() {
 
         {/* Action Buttons */}
         <div className="settings-actions">
+          {message && <p role="status">{message}</p>}
           <button className="btn btn-primary" onClick={handleSave}>
             Save Settings
           </button>
-          <button className="btn btn-secondary">
+          <button className="btn btn-secondary" onClick={handleReset}>
             Reset to Defaults
           </button>
         </div>

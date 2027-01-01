@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import CreditBadge from './components/CreditBadge';
+import { useUser } from './pages/featureHooks';
 import './styles/App.css';
 
 function App() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [isSchedulerRunning, setIsSchedulerRunning] = useState(false);
   const [schedulerResult, setSchedulerResult] = useState(null);
+  const [currentUser] = useUser();
 
   // Initialize and check API
   useEffect(() => {
@@ -21,15 +25,41 @@ function App() {
     }
   }, []);
 
+  // Automatic checks start without a click, so the button follows the real state
+  useEffect(() => {
+    if (!window.api) return undefined;
+    window.api.isSchedulerRunning().then(setIsSchedulerRunning);
+    return window.api.onSchedulerRunning(setIsSchedulerRunning);
+  }, []);
+
+  // Handle Stripe deep links
+  useEffect(() => {
+    if (!window.api?.onDeepLink) return;
+
+    const off = window.api.onDeepLink(({ route, params }) => {
+      if (route !== 'credits') return;
+
+      if (params.success) {
+        console.log('✅ Payment received');
+        window.dispatchEvent(new CustomEvent('credits:updated'));
+        setTimeout(() => {
+          navigate('/credits');
+        }, 500);
+      } else if (params.canceled) {
+        console.log('ℹ️ Checkout canceled');
+        navigate('/credits');
+      }
+    });
+
+    return off;
+  }, [navigate]);
+
   const handleRunScheduler = async () => {
     try {
-      setIsSchedulerRunning(true);
       setSchedulerResult(null);
       setSchedulerResult(await window.api.runScheduler());
     } catch (error) {
       setSchedulerResult({ ok: false, output: error.message });
-    } finally {
-      setIsSchedulerRunning(false);
     }
   };
 
@@ -69,6 +99,62 @@ function App() {
           </li>
           <li>
             <Link
+              to="/cases"
+              className={location.pathname === '/cases' ? 'active' : ''}
+            >
+              📁 Cases
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/follows"
+              className={location.pathname === '/follows' ? 'active' : ''}
+            >
+              👥 Follows
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/downloads"
+              className={location.pathname === '/downloads' ? 'active' : ''}
+            >
+              ⬇️ Downloads
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/insights"
+              className={location.pathname === '/insights' ? 'active' : ''}
+            >
+              ✨ AI Insights
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/sentiment"
+              className={location.pathname === '/sentiment' ? 'active' : ''}
+            >
+              💬 Sentiment
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/credits"
+              className={location.pathname === '/credits' ? 'active' : ''}
+            >
+              💳 Credits
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/tools"
+              className={location.pathname === '/tools' ? 'active' : ''}
+            >
+              🔧 Free Tools
+            </Link>
+          </li>
+          <li>
+            <Link
               to="/settings"
               className={location.pathname === '/settings' ? 'active' : ''}
             >
@@ -98,6 +184,10 @@ function App() {
 
       {/* Main Content */}
       <main className="main-content">
+        {currentUser && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid #e5e7eb', gap: '16px' }}>
+          <CreditBadge userId={currentUser} />
+        </div>}
+
         {schedulerResult && (
           <div style={{ marginBottom: 20 }}>
             <strong>{schedulerResult.ok ? 'Scheduler finished' : 'Scheduler failed'}</strong>{' '}

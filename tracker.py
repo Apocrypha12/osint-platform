@@ -4,6 +4,7 @@ Follower and post tracking: poll → diff → emit events → persist.
 from __future__ import annotations
 import json
 from datetime import datetime, timezone
+from itertools import islice
 from pathlib import Path
 
 import requests
@@ -11,12 +12,15 @@ import requests
 from adapter import Capability
 from db import connect, utcnow_iso
 from models import Profile
+from adapters.backoff import next_poll_at
+from adapters.bypass_log import disabled_strategies, log_attempts
 
 
 class FollowerTracker:
     """Track followers and posts for a target, emit follow/post events."""
 
-    def __init__(self, db_path: Path, adapter, platform: str, username: str):
+    def __init__(self, db_path: Path, adapter, platform: str, username: str, save_media: bool = True):
+        self.save_media = save_media
         self.db_path = db_path
         self.platform = platform
         self.username = username
@@ -59,6 +63,28 @@ class FollowerTracker:
         ).fetchone()
         return row["id"]
 
+    def _set_target_status(self, conn, target_id: int, status: str, base_interval_seconds: int = 3600):
+        """Set target status and compute next poll time based on status."""
+        row = conn.execute(
+            "SELECT interval_seconds FROM target_schedule WHERE target_id=?", (target_id,)
+        ).fetchone()
+        base_interval_seconds = row["interval_seconds"] if row else base_interval_seconds
+        next_due = next_poll_at(status, datetime.now(timezone.utc), base_interval_seconds)
+        conn.execute(
+            "UPDATE targets SET status=? WHERE id=?",
+            (status, target_id)
+        )
+        # Ensure target_schedule row exists, then update next_due_at
+        conn.execute(
+            """INSERT OR IGNORE INTO target_schedule (target_id, interval_seconds, created_at)
+               VALUES (?, ?, ?)""",
+            (target_id, base_interval_seconds, utcnow_iso())
+        )
+        conn.execute(
+            "UPDATE target_schedule SET next_due_at=? WHERE target_id=?",
+            (next_due.isoformat(), target_id)
+        )
+
     # -- profile -----------------------------------------------------------
     def poll_profile(self) -> dict:
         """Fetch the profile and save a snapshot."""
@@ -70,22 +96,13 @@ class FollowerTracker:
         run_id = self._start_run(conn, target["id"] if target else None, "profile")
         conn.commit()  # release the write lock while the network request runs
         try:
+            if self.platform == "instagram" and hasattr(self.adapter, "fetch_profile_status"):
+                return self._poll_profile_with_status(conn, run_id)
             profile = self.adapter.get_profile(self.username)
             target_id = self._upsert_target(conn, profile)
             conn.execute("UPDATE scrape_runs SET target_id=? WHERE id=?", (target_id, run_id))
-            conn.execute(
-                """INSERT INTO profile_snapshots
-                   (target_id, platform, user_id, username, display_name, bio,
-                    avatar_url, follower_count, following_count, post_count, is_private,
-                    raw_json, captured_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (
-                    target_id, self.platform, profile.user_id, profile.username,
-                    profile.display_name, profile.bio, profile.avatar_url,
-                    profile.follower_count, profile.following_count, profile.post_count,
-                    profile.is_private, json.dumps(profile.raw), utcnow_iso(),
-                ),
-            )
+            self._set_target_status(conn, target_id, "active")
+            self._save_profile_snapshot(conn, target_id, profile)
             self._finish_run(conn, run_id, "ok", 1)
             conn.commit()
             return {"followers": profile.follower_count, "posts": profile.post_count}
@@ -95,6 +112,51 @@ class FollowerTracker:
             raise
         finally:
             conn.close()
+
+    def _poll_profile_with_status(self, conn, run_id) -> dict:
+        result = self.adapter.fetch_profile_status(self.username, disabled=disabled_strategies(conn))
+        status = result["status"]
+        if status == "error":
+            raise RuntimeError(result.get("error") or "Instagram request failed")
+
+        if status == "ok":
+            profile = result["user"]
+            target_id = self._upsert_target(conn, profile)
+            conn.execute("UPDATE scrape_runs SET target_id=? WHERE id=?", (target_id, run_id))
+            log_attempts(conn, target_id, self.username, result.get("attempts", []))
+            self._set_target_status(conn, target_id, "active")
+            self._save_profile_snapshot(conn, target_id, profile)
+            self._finish_run(conn, run_id, "ok", 1)
+            conn.commit()
+            return {"followers": profile.follower_count, "posts": profile.post_count}
+
+        conn.execute(
+            "INSERT OR IGNORE INTO targets (platform, username, user_id, added_at) VALUES (?, ?, ?, ?)",
+            (self.platform, self.username, None, utcnow_iso()),
+        )
+        target_id = conn.execute(
+            "SELECT id FROM targets WHERE platform=? AND username=?",
+            (self.platform, self.username),
+        ).fetchone()["id"]
+        conn.execute("UPDATE scrape_runs SET target_id=? WHERE id=?", (target_id, run_id))
+        log_attempts(conn, target_id, self.username, result.get("attempts", []))
+        self._set_target_status(conn, target_id, status)
+        raise RuntimeError(f"Profile is {status}")
+
+    def _save_profile_snapshot(self, conn, target_id, profile) -> None:
+        conn.execute(
+            """INSERT INTO profile_snapshots
+               (target_id, platform, user_id, username, display_name, bio,
+                avatar_url, follower_count, following_count, post_count, is_private,
+                raw_json, captured_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                target_id, self.platform, profile.user_id, profile.username,
+                profile.display_name, profile.bio, profile.avatar_url,
+                profile.follower_count, profile.following_count, profile.post_count,
+                profile.is_private, json.dumps(profile.raw), utcnow_iso(),
+            ),
+        )
 
     # -- followers ---------------------------------------------------------
     def poll(self) -> dict:
@@ -259,8 +321,8 @@ class FollowerTracker:
         return new_ids, baseline
 
     # -- posts (regular feed) -----------------------------------------------
-    def poll_posts(self) -> dict:
-        """Save every post, one commit each so progress survives an interruption.
+    def poll_posts(self, limit: int | None = None) -> dict:
+        """Save every post, or the newest ones up to a limit, one commit each so progress survives an interruption.
 
         Once a full pass has finished and every post has its media, later runs stop at
         the first post already saved. posts.media_urls lists the saved files.
@@ -270,26 +332,28 @@ class FollowerTracker:
             "SELECT id FROM targets WHERE platform=? AND username=?",
             (self.platform, self.username),
         ).fetchone()["id"]
+        # A limited run leaves older posts out, so a later full run must not stop at its posts.
+        kind = "recent_posts" if limit else "posts"
         caught_up = conn.execute(
-            "SELECT 1 FROM scrape_runs WHERE target_id=? AND kind='posts' AND status='ok'",
-            (target_id,),
+            "SELECT 1 FROM scrape_runs WHERE target_id=? AND kind IN ('posts', ?) AND status='ok'",
+            (target_id, kind),
         ).fetchone() is not None
-        has_all_media = conn.execute(
+        has_all_media = not self.save_media or conn.execute(
             "SELECT 1 FROM posts WHERE target_id=? AND media_urls IS NULL", (target_id,)
         ).fetchone() is None
-        run_id = self._start_run(conn, target_id, "posts")
+        run_id = self._start_run(conn, target_id, kind)
         conn.commit()
         seen = new = 0
         try:
             profile = Profile(platform=self.platform, user_id=None, username=self.username)
-            for post in self.adapter.get_posts(profile):
+            for post in islice(self.adapter.get_posts(profile), limit):
                 row = conn.execute(
                     "SELECT media_urls FROM posts WHERE platform=? AND post_id=?",
                     (self.platform, post.post_id),
                 ).fetchone()
                 known = row is not None
                 files = json.loads(row["media_urls"]) if known and row["media_urls"] else None
-                if files is None:
+                if files is None and self.save_media:
                     files = self._save_media(post)
                 self._record_posts(
                     conn, target_id, [post], source="feed", event="new_post", baseline=not caught_up

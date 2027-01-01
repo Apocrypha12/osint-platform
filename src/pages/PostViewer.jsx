@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import Comments from './Comments';
+import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 
-function PostViewer({ post, files, busy, onClose, onDownload, onOpenLive, onLogin }) {
+function PostViewer({ post, owner, files, busy, onClose, onDownload, onOpenLive, onLogin }) {
   const [index, setIndex] = useState(0);
   const step = (by) => setIndex((i) => Math.min(files.length - 1, Math.max(0, i + by)));
 
@@ -19,32 +20,44 @@ function PostViewer({ post, files, busy, onClose, onDownload, onOpenLive, onLogi
 
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label="Post" onClick={onClose}>
+      <button className="ig-close" aria-label="Close" onClick={onClose}>×</button>
       <div className="viewer-box" onClick={(event) => event.stopPropagation()}>
-        <div className="viewer-main">
-          <div className="viewer-media">
-            {src.endsWith('.mp4') ? (
-              <video key={src} src={src} controls autoPlay />
-            ) : (
-              <img src={src} alt={post.caption || 'Post'} />
-            )}
-          </div>
-          {files.length > 1 && (
-            <div className="viewer-nav">
-              <button className="btn btn-primary" disabled={index === 0} onClick={() => step(-1)}>Previous</button>
-              <span>{index + 1} of {files.length}</span>
-              <button className="btn btn-primary" disabled={index === files.length - 1} onClick={() => step(1)}>Next</button>
-            </div>
+        <div className="viewer-media">
+          {src.endsWith('.mp4') ? (
+            <video key={src} src={src} controls autoPlay />
+          ) : (
+            <img src={src} alt={post.caption || 'Post'} />
           )}
-          {post.caption && <p className="viewer-caption">{post.caption}</p>}
-          <div className="viewer-nav">
-            <button className="btn btn-primary" disabled={busy} onClick={() => onDownload(post.post_id)}>
-              {files.length > 1 ? `Download all ${files.length}` : 'Download'}
-            </button>
-            <button className="btn btn-primary" onClick={onOpenLive}>Show on Instagram</button>
-            <button className="btn btn-primary" onClick={onClose}>Close</button>
+          {index > 0 && (
+            <button className="ig-arrow left" aria-label="Previous" onClick={() => step(-1)}>‹</button>
+          )}
+          {index < files.length - 1 && (
+            <button className="ig-arrow right" aria-label="Next" onClick={() => step(1)}>›</button>
+          )}
+          {files.length > 1 && <span className="ig-page">{index + 1} / {files.length}</span>}
+        </div>
+        <div className="ig-side">
+          <div className="ig-post-head">
+            <InstagramAvatar {...owner} size={32} />
+            <b>{owner.username}</b>
+          </div>
+          <div className="ig-post-scroll">
+            {post.caption && (
+              <p className="ig-caption"><b>{owner.username}</b> {post.caption}</p>
+            )}
+            <Comments shortcode={post.post_id} onLogin={onLogin} />
+          </div>
+          <div className="ig-post-foot">
+            <b>♡ {formatCount(post.like_count)} likes · {formatCount(post.comment_count)} comments</b>
+            <div className="ig-muted">{new Date(post.taken_at).toLocaleDateString(undefined, { dateStyle: 'long' })}</div>
+            <div className="ig-actions">
+              <button className="ig-btn primary" disabled={busy} onClick={() => onDownload(post.post_id)}>
+                {files.length > 1 ? `Download all ${files.length}` : 'Download'}
+              </button>
+              <button className="ig-btn" onClick={onOpenLive}>Show on Instagram</button>
+            </div>
           </div>
         </div>
-        <Comments shortcode={post.post_id} onLogin={onLogin} />
       </div>
     </div>
   );

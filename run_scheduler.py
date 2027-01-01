@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import argparse
 import os
+import time
 from pathlib import Path
 
+from adapter import Capability
 from db import connect, init_db
 from download_post import download_post
 from scheduler import SerialScheduler
@@ -34,7 +36,7 @@ def adapter_factory(platform: str) -> object:
     return get_adapter(platform, Path("sessions"), cfg)
 
 
-def save_posts(db_path: Path, target_id: int) -> None:
+def save_posts(db_path: Path, target_id: int, save_media: bool = True) -> None:
     conn = connect(db_path)
     target = conn.execute(
         "SELECT platform, username FROM targets WHERE id=?", (target_id,)
@@ -43,12 +45,41 @@ def save_posts(db_path: Path, target_id: int) -> None:
     if target is None:
         raise SystemExit(f"No target with id {target_id}")
     platform, username = target
-    tracker = FollowerTracker(db_path, adapter_factory(platform), platform, username)
+    tracker = FollowerTracker(db_path, adapter_factory(platform), platform, username, save_media)
     try:
         result = tracker.poll_posts()
     except Exception as exc:
         raise SystemExit(f"Stopped early, posts so far are saved: {exc}")
     print(f"Done: {result['new']} new post(s) saved")
+
+
+def save_recent_posts(db_path: Path, limit: int, save_media: bool = True) -> None:
+    """Save the newest posts of every target whose platform offers posts."""
+    conn = connect(db_path)
+    targets = conn.execute("SELECT platform, username FROM targets ORDER BY id").fetchall()
+    conn.close()
+    failures = polled = 0
+    for platform, username in targets:
+        try:
+            adapter = adapter_factory(platform)
+        except Exception as exc:
+            print(f"{username}: skipped, {exc}", flush=True)
+            continue
+        if Capability.POSTS not in adapter.capabilities:
+            print(f"{username}: skipped, posts are not available for {platform}", flush=True)
+            continue
+        if polled:
+            time.sleep(10)
+        polled += 1
+        try:
+            result = FollowerTracker(db_path, adapter, platform, username, save_media).poll_posts(limit)
+            print(f"{username}: {result['new']} new post(s) saved", flush=True)
+            failures = 0
+        except Exception as exc:
+            print(f"{username}: stopped early, {exc}", flush=True)
+            failures += 1
+            if failures == 2:
+                raise SystemExit("Stopped after two failures in a row. Posts so far are saved. Try again later.")
 
 
 def main():
@@ -90,6 +121,17 @@ def main():
         help="Save all posts of one target and exit",
     )
     parser.add_argument(
+        "--recent-posts",
+        type=int,
+        metavar="LIMIT",
+        help="Save the newest posts of every target, up to LIMIT each, and exit",
+    )
+    parser.add_argument(
+        "--no-media",
+        action="store_true",
+        help="Save posts without their photos and videos",
+    )
+    parser.add_argument(
         "--download",
         nargs=2,
         metavar=("SHORTCODE", "FOLDER"),
@@ -111,7 +153,11 @@ def main():
     init_db(db_path)
 
     if args.posts:
-        save_posts(db_path, args.posts)
+        save_posts(db_path, args.posts, not args.no_media)
+        return
+
+    if args.recent_posts:
+        save_recent_posts(db_path, args.recent_posts, not args.no_media)
         return
 
     # Preflight checks (unless --skip-preflight)

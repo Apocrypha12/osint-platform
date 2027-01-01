@@ -1,6 +1,3 @@
-const fs = require('fs');
-const path = require('path');
-
 const MEDIA_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/;
 
 function parseStoryUrl(url) {
@@ -23,7 +20,8 @@ function mediaFile(item) {
   return { url, date, pk: String(item.pk), extension: isVideo ? 'mp4' : 'jpg' };
 }
 
-async function downloadStory(instagram, url, outDir) {
+// The owner of an open story or highlight and its files.
+async function storyFiles(instagram, url) {
   const target = parseStoryUrl(url);
   if (!target) throw new Error('Open a story or highlight below first.');
 
@@ -45,15 +43,10 @@ async function downloadStory(instagram, url, outDir) {
   }
   if (!/^[\w.]+$/.test(owner) || /^\.+$/.test(owner)) throw new Error('Unexpected account name');
 
-  const folder = path.join(outDir, owner);
-  fs.mkdirSync(folder, { recursive: true });
-  for (const file of items.map(mediaFile)) {
-    fs.writeFileSync(
-      path.join(folder, `${file.date}_${prefix}_${file.pk}.${file.extension}`),
-      await instagram.getFile(file.url)
-    );
-  }
-  return { count: items.length, folder };
+  return {
+    owner,
+    files: items.map(mediaFile).map((f) => ({ url: f.url, name: `${f.date}_${prefix}_${f.pk}.${f.extension}` })),
+  };
 }
 
-module.exports = { downloadStory, parseStoryUrl };
+module.exports = { storyFiles, parseStoryUrl };

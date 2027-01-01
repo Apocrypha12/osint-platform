@@ -1,0 +1,47 @@
+@tailwind base;
+
+/* :where() keeps these rules weaker than the utility classes on the pages. */
+@layer base {
+  :where(.feature-panel) {
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: var(--radius);
+  }
+
+  :where(.feature-panel) :where(*, *::before, *::after) {
+    border: 0 solid #e5e7eb;
+  }
+
+  :where(.feature-panel) button {
+    border: 0 solid #e5e7eb;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  :where(.feature-panel) input,
+  :where(.feature-panel) select {
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin-left: 8px;
+    background: #ffffff;
+    color: #1f2937;
+    font: inherit;
+  }
+
+  :where(.feature-panel) input {
+    margin-left: 0;
+  }
+
+  :where(.feature-panel) table {
+    border-collapse: collapse;
+  }
+
+  :where(.feature-panel) ul {
+    list-style: none;
+  }
+}
+
+@tailwind components;
+@tailwind utilities;

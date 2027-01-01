@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import StrategyHealthPanel from '../components/StrategyHealthPanel';
+import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
+import '../styles/Instagram.css';
+
+const STATUSES = ['all', 'active', 'restricted', 'rate_limited', 'not_found', 'deleted'];
 
 export default function Targets() {
   const [platform, setPlatform] = useState('instagram');
@@ -7,6 +12,11 @@ export default function Targets() {
   const [interval, setInterval] = useState(24);
   const [targets, setTargets] = useState([]);
   const [error, setError] = useState(null);
+  const [fetching, setFetching] = useState(false);
+  const [fetchResult, setFetchResult] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState('');
+  const [reprobing, setReprobing] = useState(null);
 
   const load = async () => {
     if (!window.api) {
@@ -16,9 +26,28 @@ export default function Targets() {
     setTargets(await window.api.getTargets());
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    window.api?.getSettings().then((s) => setInterval(s.pollingInterval));
+  }, []);
 
-  const add = async () => {
+  useEffect(() => {
+    if (!fetching) return undefined;
+    const timer = window.setInterval(load, 5000);
+    return () => window.clearInterval(timer);
+  }, [fetching]);
+
+  const fetchRecentPosts = async () => {
+    setFetching(true);
+    setFetchResult(null);
+    const result = await window.api.fetchRecentPosts();
+    setFetching(false);
+    setFetchResult(result.output || 'Stopped. The posts saved so far are kept.');
+    await load();
+  };
+
+  const add = async (event) => {
+    event.preventDefault();
     if (!window.api) {
       setError('Electron IPC not available. Use the Electron app, not a browser tab.');
       return;
@@ -31,17 +60,43 @@ export default function Targets() {
     await load();
   };
 
+  const reprobe = async (id) => {
+    if (!window.api?.bypass?.reprobe) {
+      setError('Electron IPC not available.');
+      return;
+    }
+    setReprobing(id);
+    try {
+      const result = await window.api.bypass.reprobe(id);
+      setError(result.ok ? null : `Still restricted: ${result.message}`);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setReprobing(null);
+      await load();
+    }
+  };
+
   const remove = async (id) => {
     await window.api.deleteTarget(id);
     await load();
   };
 
-  return (
-    <div>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+  const statusOf = (t) => t.status || 'active';
+  const query = search.trim().replace(/^@/, '').toLowerCase();
+  const filtered = targets.filter(
+    (t) =>
+      (statusFilter === 'all' || statusOf(t) === statusFilter) &&
+      `${t.username} ${t.display_name || ''}`.toLowerCase().includes(query),
+  );
+  const count = (s) => (s === 'all' ? targets.length : targets.filter((t) => statusOf(t) === s).length);
 
-      <div>
-        <select value={platform} onChange={(e) => setPlatform(e.target.value)}>
+  return (
+    <div className="ig">
+      {error && <p className="ig-error">{error}</p>}
+
+      <form className="ig-add" onSubmit={add}>
+        <select aria-label="Platform" value={platform} onChange={(e) => setPlatform(e.target.value)}>
           <option value="instagram">Instagram</option>
           <option value="tiktok">TikTok</option>
           <option value="threads">Threads</option>
@@ -50,31 +105,115 @@ export default function Targets() {
           <option value="reddit" disabled>Reddit (not available)</option>
           <option value="x" disabled>X (not available)</option>
         </select>
-
         <input
+          className="grow"
+          aria-label="Username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="username"
+          placeholder="Username to add"
         />
-
+        <span className="ig-muted">every</span>
         <input
           type="number"
+          aria-label="Hours between checks"
           value={interval}
           onChange={(e) => setInterval(Number(e.target.value))}
           min={1}
         />
+        <span className="ig-muted">hours</span>
+        <button type="submit" className="ig-btn primary">Add</button>
+      </form>
 
-        <button onClick={add}>Add Target</button>
+      <div className="ig-tabs">
+        {STATUSES.map((s) => (
+          <button key={s} className={statusFilter === s ? 'selected' : ''} onClick={() => setStatusFilter(s)}>
+            {s.replace(/_/g, ' ')} {count(s)}
+          </button>
+        ))}
       </div>
 
-      <ul>
-        {targets.map((t) => (
-          <li key={t.id}>
-            {t.platform}: <Link to={`/profile/${t.id}`} style={{ color: '#8fa4ff' }}>{t.username}</Link> — every {t.interval_hours}h
-            <button onClick={() => remove(t.id)}>Remove</button>
-          </li>
-        ))}
-      </ul>
+      <div className="ig-toolbar">
+        <input aria-label="Search targets" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" />
+        {fetching ? (
+          <button className="ig-btn" onClick={() => window.api.stopScheduler()}>Stop</button>
+        ) : (
+          <button className="ig-btn primary" onClick={fetchRecentPosts} disabled={!targets.length}>
+            Get posts for all targets
+          </button>
+        )}
+      </div>
+
+      {fetching && (
+        <p className="ig-note ig-muted">
+          Getting up to 50 of the newest posts per target, about 3 seconds each. You can keep using the app.
+        </p>
+      )}
+      {fetchResult && <pre className="ig-note ig-muted" role="status">{fetchResult}</pre>}
+
+      {filtered.length > 0 ? (
+        <div className="ig-cards">
+          {filtered.map((t) => (
+            <Link key={t.id} to={`/profile/${t.id}`} className="ig-card">
+              <InstagramAvatar
+                targetId={t.id}
+                username={t.username}
+                version={t.snapshot_id}
+                hasPhoto={Boolean(t.has_avatar)}
+                size={88}
+              />
+              <div>
+                <b>{t.username}</b>
+                <div className="ig-muted">
+                  {t.display_name}{t.is_private ? `${t.display_name ? ' · ' : ''}Private` : ''}
+                </div>
+              </div>
+              <div className="ig-counts">
+                <div><b>{formatCount(t.post_count)}</b><span>posts</span></div>
+                <div><b>{formatCount(t.follower_count)}</b><span>followers</span></div>
+                <div><b>{formatCount(t.following_count)}</b><span>following</span></div>
+              </div>
+              <span className={`ig-tag ${statusOf(t)}`}>{statusOf(t).replace(/_/g, ' ')}</span>
+              <div className="ig-muted">
+                {t.saved_posts || 0} saved post{t.saved_posts !== 1 ? 's' : ''}
+                {t.bypass_strategy && (
+                  <span title={`Last successful bypass: ${t.bypass_at}`}> · via {t.bypass_strategy}</span>
+                )}
+              </div>
+              <div className="ig-actions">
+                {statusOf(t) === 'restricted' && (
+                  <button
+                    className="ig-btn primary"
+                    disabled={reprobing === t.id}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      reprobe(t.id);
+                    }}
+                  >
+                    {reprobing === t.id ? 'Checking…' : 'Re-probe'}
+                  </button>
+                )}
+                <button
+                  className="ig-btn"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    remove(t.id);
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p className="ig-muted" style={{ textAlign: 'center', padding: 32 }}>
+          {targets.length ? 'No targets match.' : 'No targets yet. Add a username above.'}
+        </p>
+      )}
+
+      <div style={{ margin: '32px 0 24px' }}>
+        <StrategyHealthPanel />
+      </div>
     </div>
   );
 }

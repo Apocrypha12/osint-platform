@@ -23,8 +23,26 @@ def init_db(db_path: Path | str) -> None:
         with open(schema_path) as f:
             conn.executescript(f.read())
         conn.commit()
+        # Ensure status column exists for existing databases
+        _ensure_status_column(conn)
     finally:
         conn.close()
+
+
+def _ensure_status_column(conn) -> None:
+    """Add status column to targets if it doesn't exist (migration for existing databases)."""
+    try:
+        cursor = conn.execute("PRAGMA table_info(targets)")
+        columns = [row[1] for row in cursor.fetchall()]
+        if 'status' not in columns:
+            conn.execute("""
+                ALTER TABLE targets
+                ADD COLUMN status TEXT DEFAULT 'active'
+                CHECK (status IN ('active', 'restricted', 'rate_limited', 'not_found', 'deleted'))
+            """)
+            conn.commit()
+    except Exception:
+        pass  # Column might already exist or table doesn't exist yet
 
 
 def utcnow_iso() -> str:

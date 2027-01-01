@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import InstagramAvatar from '../components/InstagramAvatar';
 
 function Comments({ shortcode, onLogin }) {
   const [comments, setComments] = useState([]);
@@ -6,6 +7,7 @@ function Comments({ shortcode, onLogin }) {
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
   const [loginNeeded, setLoginNeeded] = useState(false);
+  const [limited, setLimited] = useState(false);
 
   const load = useCallback(
     async (cursor, isActive = () => true) => {
@@ -19,6 +21,7 @@ function Comments({ shortcode, onLogin }) {
           return [...(cursor ? current : []), ...result.comments.filter((c) => !known.has(c.id))];
         });
         setNext(result.next);
+        setLimited(Boolean(result.limited));
       }
       setError(result.ok ? null : result.error);
       setLoginNeeded(Boolean(result.loginNeeded));
@@ -38,14 +41,18 @@ function Comments({ shortcode, onLogin }) {
   return (
     <div className="comments">
       <h3>Comments</h3>
+      {limited && <p className="posts-note" style={{ color: '#ffb000', marginBottom: '10px' }}>📝 Showing a few public comments (log in for full thread)</p>}
       {comments.map((c) => (
         <div className="comment" key={c.id}>
-          <p><strong>{c.username}</strong> {c.text}</p>
-          <small>
-            {new Date(c.time).toLocaleDateString()}
-            {c.likes > 0 && ` · ❤️ ${c.likes}`}
-            {c.replies > 0 && ` · ${c.replies} ${c.replies === 1 ? 'reply' : 'replies'}`}
-          </small>
+          <InstagramAvatar username={c.username || '?'} size={32} />
+          <div>
+            <p><strong>{c.username}</strong> {c.text}</p>
+            <small>
+              {new Date(c.time).toLocaleDateString()}
+              {c.likes > 0 && ` · ❤️ ${c.likes}`}
+              {c.replies > 0 && ` · ${c.replies} ${c.replies === 1 ? 'reply' : 'replies'}`}
+            </small>
+          </div>
         </div>
       ))}
       {status === 'loading' && <p className="posts-note">Loading comments…</p>}
@@ -54,10 +61,13 @@ function Comments({ shortcode, onLogin }) {
       {status === 'done' && error && loginNeeded && (
         <button className="btn btn-primary live-action" onClick={onLogin}>Log in to Instagram</button>
       )}
-      {status === 'done' && (next || error) && (
+      {status === 'done' && (next || error) && !limited && (
         <button className="btn btn-primary" onClick={() => load(error && !comments.length ? null : next)}>
           {error ? 'Try again' : 'More comments'}
         </button>
+      )}
+      {limited && loginNeeded && (
+        <button className="btn btn-primary live-action" onClick={onLogin}>Log in for more comments</button>
       )}
     </div>
   );

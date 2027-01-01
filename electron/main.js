@@ -1,22 +1,70 @@
-const { app, BrowserWindow, ipcMain, net, protocol, session, shell, webContents } = require('electron');
+const { app, BrowserWindow, ipcMain, net, Notification, protocol, safeStorage, session, shell, webContents } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { pathToFileURL } = require('url');
 const sqlite3 = require('sqlite3');
-const { getComments } = require('./comments');
+const { collectComments, getComments, getCommentsFromEmbed } = require('./comments');
 const { createInstagram, keepLogin } = require('./instagram');
-const { downloadStory } = require('./stories');
+const { checkFollows } = require('./follows');
+const { createSettings, sendTelegram } = require('./settings');
+const { createDownloads, deliver } = require('./mdm');
+const { callPy } = require('./py_bridge');
+const { storyFiles } = require('./stories');
+const { avatarFile } = require('./avatars');
+const { registerFeatureHandlers } = require('./ipc/features');
 
 const ROOT = path.join(__dirname, '..');
-const DB_PATH = path.join(ROOT, 'osint.db');
+const DB_PATH = process.env.OSINT_DB || path.join(ROOT, 'osint.db');
 const SCHEDULER_PATH = path.join(ROOT, 'run_scheduler.exe');
 
 let db;
 let schedulerProcess = null;
+let settings;
 let postsTargetId = null;
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'media', privileges: { standard: true, secure: true, stream: true } }]);
+
+// Stripe deep-link protocol
+const PROTOCOL = 'venice';
+if (process.defaultApp) {
+  if (process.argv.length >= 2) {
+    app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1])]);
+  }
+} else {
+  app.setAsDefaultProtocolClient(PROTOCOL);
+}
+
+let mainWindow = null;
+
+function handleDeepLink(url) {
+  try {
+    const u = new URL(url);
+    const route = u.hostname || u.pathname.replace(/^\/+/, '');
+    const params = Object.fromEntries(u.searchParams.entries());
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('deeplink', { route, params });
+    }
+  } catch (e) {
+    console.error('[deeplink] invalid url:', url, e.message);
+  }
+}
+
+// Single-instance lock
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (_event, argv) => {
+    const url = argv.find(a => a.startsWith(PROTOCOL + '://'));
+    if (url) handleDeepLink(url);
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+}
 
 const run = (sql, params = []) =>
   new Promise((resolve, reject) => {
@@ -48,11 +96,35 @@ async function initDb() {
   db.configure('busyTimeout', 5000);
   await exec('PRAGMA foreign_keys = ON');
   await exec(fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8'));
+  const columns = await all('PRAGMA table_info(follow_events)');
+  if (!columns.some((c) => c.name === 'direction')) {
+    await exec("ALTER TABLE follow_events ADD COLUMN direction TEXT NOT NULL DEFAULT 'followers'");
+  }
   console.log('DB open:', DB_PATH);
+}
+
+const HOUR = 3600 * 1000;
+let autoPausedUntil = 0;
+
+function setSchedulerProcess(child) {
+  schedulerProcess = child;
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('scheduler-running', Boolean(child));
+}
+
+// Checks the targets that are due. Offline checks would fail and push every target back by days.
+async function pollIfDue() {
+  if (!settings.get().autoPolling || schedulerProcess || Date.now() < autoPausedUntil || !net.isOnline()) return;
+  const now = new Date().toISOString().replace('Z', '+00:00');
+  if (!(await get('SELECT 1 FROM target_schedule WHERE next_due_at <= ? LIMIT 1', [now]))) return;
+  const { ok } = await withAlerts(() => runScheduler(['--once']));
+  // A target that could not even be rescheduled would otherwise be tried again every minute.
+  if (!ok) autoPausedUntil = Math.max(autoPausedUntil, Date.now() + HOUR / 6);
 }
 
 function stopScheduler() {
   if (!schedulerProcess) return;
+  // Without a break, automatic polling would start the stopped check again a minute later.
+  autoPausedUntil = Date.now() + HOUR;
   // The PyInstaller exe runs the real work in a child process, so kill the whole tree.
   execFile('taskkill', ['/PID', String(schedulerProcess.pid), '/T', '/F'], () => {});
 }
@@ -63,12 +135,13 @@ function runScheduler(args) {
   }
   return new Promise((resolve) => {
     let output = '';
-    const child = spawn(SCHEDULER_PATH, [...args, '--db', DB_PATH], {
+    const media = settings.get().mediaDownload ? [] : ['--no-media'];
+    const child = spawn(SCHEDULER_PATH, [...args, ...media, '--db', DB_PATH], {
       cwd: ROOT,
       windowsHide: true,
       env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
     });
-    schedulerProcess = child;
+    setSchedulerProcess(child);
     const collect = (chunk) => {
       output = (output + chunk).slice(-20000);
       process.stdout.write(chunk);
@@ -76,11 +149,11 @@ function runScheduler(args) {
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
     child.on('error', (err) => {
-      schedulerProcess = null;
+      setSchedulerProcess(null);
       resolve({ ok: false, output: err.message });
     });
     child.on('close', (code) => {
-      schedulerProcess = null;
+      setSchedulerProcess(null);
       resolve({ ok: code === 0, output: output.trim() });
     });
   });
@@ -105,32 +178,154 @@ const instagram = () => createInstagram(session.fromPartition('persist:instagram
 
 const downloadsDir = () => path.join(app.getPath('downloads'), 'OSINT Platform');
 
-function downloadPost(shortcode) {
-  if (!/^[\w-]+$/.test(shortcode)) return { ok: false, output: 'Not a valid post.' };
-  return new Promise((resolve) => {
-    execFile(
-      SCHEDULER_PATH,
-      ['--download', `code:${shortcode}`, downloadsDir()],
-      { cwd: ROOT, windowsHide: true },
-      (err, stdout, stderr) => resolve({ ok: !err, output: (stdout || stderr || err.message).trim() })
-    );
-  });
-}
-
-async function downloadOpenStory(url) {
+async function download(findFiles) {
   try {
-    const { count, folder } = await downloadStory(instagram(), url, downloadsDir());
-    return { ok: true, output: `Saved ${count} file(s) to ${folder}` };
+    const { owner, files } = await findFiles();
+    const output = await deliver({ files, folder: path.join(downloadsDir(), owner), getFile: instagram().getFile });
+    return { ok: true, output };
   } catch (err) {
     return { ok: false, output: `Download failed: ${err.message}` };
   }
 }
 
+function downloadPost(shortcode) {
+  if (!/^[\w-]+$/.test(shortcode)) return { ok: false, output: 'Not a valid post.' };
+  return download(() => callPy('download_post', 'post_files', { shortcode }));
+}
+
+const downloads = createDownloads({ folder: downloadsDir });
+
+const downloadOpenStory = (url) => download(() => storyFiles(instagram(), url));
+
+// Comment sentiment works on the comments of saved posts.
+async function saveComments(shortcode, comments) {
+  const post = await get("SELECT target_id FROM posts WHERE platform = 'instagram' AND post_id = ?", [shortcode]);
+  if (!post) return 0;
+  let added = 0;
+  for (const c of comments) {
+    const { changes } = await run(
+      `INSERT OR IGNORE INTO comments
+       (target_id, platform, post_id, comment_id, author_username, text, like_count, created_at)
+       VALUES (?, 'instagram', ?, ?, ?, ?, ?, ?)`,
+      [post.target_id, shortcode, c.id, c.username, c.text, c.likes, new Date(c.time).toISOString()]
+    );
+    added += changes;
+  }
+  return added;
+}
+
+// Only one job at a time reads from Instagram with the user's login.
+let instagramJob = null;
+
+async function runInstagramJob(sender, channel, work) {
+  if (instagramJob) return { ok: false, output: 'Another Instagram job is running. Wait for it to finish or stop it.' };
+  const job = { stopped: false };
+  instagramJob = job;
+  try {
+    const output = await work({
+      isStopped: () => job.stopped || sender.isDestroyed(),
+      onProgress: (now) => {
+        if (!sender.isDestroyed()) sender.send(channel, now);
+      },
+    });
+    return { ok: true, output };
+  } catch (err) {
+    return { ok: false, output: err.message, loginNeeded: Boolean(err.loginNeeded) };
+  } finally {
+    instagramJob = null;
+  }
+}
+
+function collectTargetComments(sender, targetId) {
+  return runInstagramJob(sender, 'comments-progress', async ({ isStopped, onProgress }) => {
+    const posts = await all(
+      `SELECT post_id FROM posts
+       WHERE target_id = ? AND platform = 'instagram' AND COALESCE(comment_count, 1) != 0
+       ORDER BY taken_at DESC`,
+      [targetId]
+    );
+    if (!posts.length) throw new Error('This account has no saved posts with comments. Get its posts first.');
+    let savedSoFar = 0;
+    try {
+      const { saved, done } = await collectComments({
+        instagram: instagram(),
+        shortcodes: posts.map((p) => p.post_id),
+        save: saveComments,
+        isStopped,
+        onProgress: (now) => {
+          savedSoFar = now.saved;
+          onProgress(now);
+        },
+      });
+      return `${isStopped() ? 'Stopped' : 'Done'}: ${saved} new comment(s) from ${done} post(s).`;
+    } catch (err) {
+      if (savedSoFar) err.message += ` ${savedSoFar} new comment(s) were saved.`;
+      throw err;
+    }
+  });
+}
+
+function checkTargetFollows(sender, targetId) {
+  return withAlerts(() =>
+    runInstagramJob(sender, 'follows-progress', async ({ isStopped, onProgress }) => {
+      const targets = await all(
+        "SELECT id, platform, username, user_id FROM targets WHERE platform = 'instagram' AND (? IS NULL OR id = ?) ORDER BY id",
+        [targetId, targetId]
+      );
+      if (!targets.length) throw new Error('Follows can only be checked for Instagram accounts.');
+      const lines = await checkFollows({ instagram: instagram(), db: { run, get, all, exec }, targets, isStopped, onProgress });
+      return lines.join('\n');
+    })
+  );
+}
+
+const followSentence = (e) => {
+  const [who, whom] = e.direction === 'following' ? [e.target, e.username] : [e.username, e.target];
+  return `${who} ${e.event === 'follow' ? 'followed' : 'unfollowed'} ${whom}`;
+};
+
+// Tells the user about follow changes and new posts that the work found.
+async function withAlerts(work) {
+  const last = () =>
+    get('SELECT (SELECT COALESCE(MAX(id), 0) FROM follow_events) AS follow, (SELECT COALESCE(MAX(id), 0) FROM post_events) AS post');
+  const before = await last();
+  const result = await work();
+  try {
+    const follows = await all(
+      'SELECT e.*, t.username AS target FROM follow_events e JOIN targets t ON t.id = e.target_id WHERE e.id > ? ORDER BY e.id',
+      [before.follow]
+    );
+    const posts = await all(
+      'SELECT e.url, t.username AS target FROM post_events e JOIN targets t ON t.id = e.target_id WHERE e.id > ? ORDER BY e.id',
+      [before.post]
+    );
+    const lines = [...follows.map(followSentence), ...posts.map((p) => `New post by ${p.target}: ${p.url}`)];
+    if (!lines.length) return result;
+    const { notifications, telegramBot, telegramChatId } = settings.get();
+    const more = lines.length > 20 ? [`and ${lines.length - 20} more`] : [];
+    if (notifications) new Notification({ title: `${lines.length} change(s) found`, body: lines.slice(0, 4).join('\n') }).show();
+    if (telegramBot) await sendTelegram(settings.token(), telegramChatId, [...lines.slice(0, 20), ...more].join('\n'));
+  } catch (err) {
+    console.error('Alert failed:', err.message);
+  }
+  return result;
+}
+
 async function loadComments(shortcode, cursor) {
   try {
     const page = await getComments(instagram(), shortcode, cursor);
+    await saveComments(shortcode, page.comments).catch((err) => console.error('Saving comments failed:', err));
     return { ok: true, ...page };
   } catch (err) {
+    if (err.loginNeeded && !cursor) {
+      // Fall back to embed endpoint (public, limited comments)
+      try {
+        const page = await getCommentsFromEmbed(shortcode);
+        return { ok: true, ...page, limited: true };
+      } catch (embedErr) {
+        return { ok: false, error: `No login & embed failed: ${embedErr.message}`, loginNeeded: true };
+      }
+    }
     return { ok: false, error: err.message, loginNeeded: Boolean(err.loginNeeded) };
   }
 }
@@ -140,9 +335,28 @@ function openDownloads() {
   return shell.openPath(downloadsDir());
 }
 
+// media://avatar/<target id> -> the latest profile photo, cached in media/avatars
+async function serveAvatar(targetId) {
+  const row = await get(
+    'SELECT avatar_url FROM profile_snapshots WHERE target_id = ? ORDER BY captured_at DESC, id DESC LIMIT 1',
+    [targetId]
+  );
+  const file = await avatarFile({
+    targetId,
+    url: row?.avatar_url,
+    folder: path.join(ROOT, 'media', 'avatars'),
+    fetch: (url, options) => net.fetch(url, options),
+  }).catch((err) => {
+    console.error('Profile photo failed:', err.message);
+    return null;
+  });
+  return file ? net.fetch(pathToFileURL(file).toString()) : new Response(null, { status: 404 });
+}
+
 // media://instagram/<file> -> media/instagram/<file>
 function serveMedia(request) {
   const { hostname, pathname } = new URL(request.url);
+  if (hostname === 'avatar' && /^\/\d+$/.test(pathname)) return serveAvatar(Number(pathname.slice(1)));
   if (!/^[a-z]+$/.test(hostname) || !/^\/[\w-]+\.(jpg|mp4)$/.test(pathname)) {
     return new Response(null, { status: 404 });
   }
@@ -174,10 +388,38 @@ function registerHandlers() {
   });
 
   ipcMain.handle('get-targets', () =>
-    all(`SELECT t.*, s.interval_seconds / 3600.0 AS interval_hours
+    all(`SELECT t.*, s.interval_seconds / 3600.0 AS interval_hours,
+           (SELECT COUNT(*) FROM posts p WHERE p.target_id = t.id) AS saved_posts,
+           b.strategy AS bypass_strategy, b.created_at AS bypass_at,
+           ps.id AS snapshot_id, ps.display_name, ps.follower_count, ps.following_count,
+           ps.post_count, ps.is_private, COALESCE(ps.avatar_url, '') != '' AS has_avatar
          FROM targets t LEFT JOIN target_schedule s ON s.target_id = t.id
+         LEFT JOIN profile_snapshots ps ON ps.id = (
+           SELECT id FROM profile_snapshots WHERE target_id = t.id ORDER BY captured_at DESC, id DESC LIMIT 1)
+         LEFT JOIN bypass_attempts b ON b.id = (
+           SELECT MAX(id) FROM bypass_attempts WHERE target_id = t.id AND ok = 1)
          ORDER BY t.added_at DESC`)
   );
+
+  ipcMain.handle('cases:list', () => callPy('cases_api', 'list_cases', {}));
+  ipcMain.handle('cases:create', (_event, { name, description }) =>
+    callPy('cases_api', 'create_case', { name, description }));
+  ipcMain.handle('cases:detail', (_event, caseId) => callPy('cases_api', 'case_detail', { case_id: caseId }));
+  ipcMain.handle('cases:targets', () => callPy('cases_api', 'all_targets', {}));
+  ipcMain.handle('cases:add-target', (_event, { caseId, targetId }) =>
+    callPy('cases_api', 'add_target', { case_id: caseId, target_id: targetId }));
+  ipcMain.handle('cases:remove-target', (_event, { caseId, targetId }) =>
+    callPy('cases_api', 'remove_target', { case_id: caseId, target_id: targetId }));
+  ipcMain.handle('cases:export', (_event, caseId) => callPy('cases_api', 'export_zip', { case_id: caseId }));
+
+  ipcMain.handle('bypass:health', () => callPy('adapters.bypass_log', 'health', {}));
+  ipcMain.handle('bypass:state', () => callPy('adapters.bypass_log', 'state', {}));
+  ipcMain.handle('bypass:trends', (_event, { days }) =>
+    callPy('adapters.bypass_log', 'health_trends', { days: days || 30 }));
+  ipcMain.handle('bypass:alerts', () => callPy('adapters.bypass_log', 'week_over_week', {}));
+  ipcMain.handle('bypass:reenable', (_event, strategy) => callPy('adapters.bypass_log', 'reenable', { strategy }));
+  ipcMain.handle('bypass:reprobe', (_event, targetId) =>
+    callPy('scripts.reprobe_restricted', 'run_one', { target_id: targetId }));
 
   ipcMain.handle('delete-target', async (_event, id) => {
     await run('DELETE FROM targets WHERE id = ?', [id]);
@@ -224,14 +466,72 @@ function registerHandlers() {
     all('SELECT * FROM follow_events WHERE target_id = ? ORDER BY id DESC LIMIT ?', [targetId, limit])
   );
 
-  ipcMain.handle('run-scheduler', () => runScheduler(['--once']));
-  ipcMain.handle('fetch-posts', (_event, targetId) => fetchPosts(targetId));
+  ipcMain.handle('run-scheduler', () => withAlerts(() => runScheduler(['--once'])));
+  ipcMain.handle('fetch-posts', (_event, targetId) => withAlerts(() => fetchPosts(targetId)));
   ipcMain.handle('download-post', (_event, shortcode) => downloadPost(shortcode));
   ipcMain.handle('download-story', (_event, url) => downloadOpenStory(url));
   ipcMain.handle('get-comments', (_event, shortcode, cursor) => loadComments(shortcode, cursor));
+  ipcMain.handle('fetch-recent-posts', () => withAlerts(() => runScheduler(['--recent-posts', '50'])));
+  ipcMain.handle('collect-comments', (event, targetId) => collectTargetComments(event.sender, targetId));
+  ipcMain.handle('check-follows', (event, targetId) => checkTargetFollows(event.sender, targetId));
+  ipcMain.handle('stop-instagram-job', () => {
+    if (instagramJob) instagramJob.stopped = true;
+  });
+
+  // A change between two targets can be found from both sides, so the second sighting is left out.
+  ipcMain.handle('get-follow-events', async (_event, targetId) => {
+    const events = await all(
+      `SELECT e.*, t.username AS target, o.id AS other_id
+       FROM follow_events e
+       JOIN targets t ON t.id = e.target_id
+       LEFT JOIN targets o ON o.platform = e.platform AND o.user_id = e.user_id
+       WHERE (? IS NULL OR e.target_id = ?)
+         AND (? IS NOT NULL OR e.direction = 'following' OR NOT EXISTS (
+           SELECT 1 FROM follow_events x
+           WHERE x.target_id = o.id AND x.user_id = t.user_id AND x.direction = 'following' AND x.event = e.event
+             AND ABS(julianday(x.detected_at) - julianday(e.detected_at)) < 3))
+       ORDER BY e.detected_at DESC, e.id DESC LIMIT 200`,
+      [targetId, targetId, targetId]
+    );
+    return events.map((e) => ({ ...e, sentence: followSentence(e) }));
+  });
+  ipcMain.handle('get-target-follows', () =>
+    all(`SELECT DISTINCT
+           CASE m.direction WHEN 'following' THEN t.username ELSE o.username END AS follower,
+           CASE m.direction WHEN 'following' THEN o.username ELSE t.username END AS followed
+         FROM follow_members m
+         JOIN targets t ON t.id = m.target_id
+         JOIN targets o ON o.platform = t.platform AND o.user_id = m.user_id
+         WHERE m.missing_since IS NULL
+         ORDER BY follower, followed`)
+  );
+  ipcMain.handle('get-follow-checks', () =>
+    all(`SELECT t.username, c.direction, c.count, c.complete, c.checked_at
+         FROM follow_checks c JOIN targets t ON t.id = c.target_id
+         WHERE c.id IN (SELECT MAX(id) FROM follow_checks GROUP BY target_id, direction)
+         ORDER BY t.username, c.direction`)
+  );
+
+  ipcMain.handle('get-settings', () => settings.get());
+  ipcMain.handle('save-settings', (_event, input) => settings.save(input));
+  ipcMain.handle('reset-settings', () => settings.reset());
+  ipcMain.handle('test-telegram', async () => {
+    const { telegramChatId, hasBotToken } = settings.get();
+    if (!hasBotToken || !telegramChatId) throw new Error('Save a bot token and a chat ID first.');
+    await sendTelegram(settings.token(), telegramChatId, 'OSINT Platform can reach you here.');
+  });
   ipcMain.handle('open-downloads', openDownloads);
+  ipcMain.handle('downloads:start', (_event, input) => downloads.start(input));
+  ipcMain.handle('downloads:jobs', () => downloads.jobs());
+  ipcMain.handle('downloads:stop', (_event, id) => downloads.stop(id));
+  ipcMain.handle('downloads:list', () => downloads.list());
+  ipcMain.handle('downloads:control', (_event, action, ids) => downloads.control(action, ids));
+  ipcMain.handle('downloads:queue', (_event, action, name) => downloads.queue(action, name));
+  ipcMain.handle('downloads:turn-on', () => downloads.turnOnApi());
+  ipcMain.handle('downloads:install-gallery', () => downloads.installGallery());
   ipcMain.handle('get-posts-target', () => postsTargetId);
   ipcMain.handle('stop-scheduler', stopScheduler);
+  ipcMain.handle('is-scheduler-running', () => Boolean(schedulerProcess));
 }
 
 function createWindow() {
@@ -259,16 +559,31 @@ function createWindow() {
   });
 
   win.loadURL('http://localhost:3000');
+  mainWindow = win;
 }
 
 app.whenReady().then(async () => {
+  if (!gotLock) return;
+
+  // macOS: handle open-url event for deep links
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    handleDeepLink(url);
+  });
+
+  settings = createSettings({ file: path.join(app.getPath('userData'), 'settings.json'), safeStorage });
   await initDb();
   keepLogin(session.fromPartition('persist:instagram'));
   registerHandlers();
+  registerFeatureHandlers();
   createWindow();
+  setInterval(() => pollIfDue().catch((err) => console.error('Automatic check failed:', err)), 60 * 1000);
 });
 
-app.on('before-quit', stopScheduler);
+app.on('before-quit', () => {
+  stopScheduler();
+  downloads.stopAll();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

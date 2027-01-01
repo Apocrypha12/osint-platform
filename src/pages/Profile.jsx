@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import LiveView from './LiveView';
 import PostGrid from './PostGrid';
+import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Profile.css';
+import '../styles/Instagram.css';
 
 function Profile() {
   const { id } = useParams();
@@ -21,7 +23,12 @@ function Profile() {
   const fetchProfile = async () => {
     try {
       if (id) {
-        const profileData = await window.api.getProfile(id);
+        let profileData = await window.api.getProfile(id);
+        // A target that was never read successfully still has a name to show.
+        if (!profileData) {
+          const target = (await window.api.getTargets()).find((t) => t.id === Number(id));
+          if (target) profileData = { platform: target.platform, username: target.username };
+        }
         setProfile(profileData);
       }
       setLoading(false);
@@ -54,41 +61,53 @@ function Profile() {
     return <div className="profile empty">Profile not found</div>;
   }
 
+  const owner = {
+    targetId: id,
+    username: profile.username,
+    version: profile.id,
+    hasPhoto: Boolean(profile.avatar_url),
+  };
+
   return (
-    <div className="profile">
-      <div className="profile-header">
-        <div className="profile-info">
-          <h2>{profile.display_name || profile.username}</h2>
-          <p className="username">@{profile.username}</p>
-          <p className="bio">{profile.bio}</p>
-          {profile.platform === 'instagram' && (
-            <button
-              className="btn btn-primary story-button"
-              onClick={() => openLive(`https://www.instagram.com/stories/${encodeURIComponent(profile.username)}/`)}
-            >
-              Watch 24-hour story
-            </button>
-          )}
+    <div className="profile ig">
+      <header className="ig-header">
+        <InstagramAvatar {...owner} size={150} />
+        <div className="ig-header-info">
+          <div className="ig-name-row">
+            <h2>{profile.username}</h2>
+            {profile.platform === 'instagram' && (
+              <>
+                <button
+                  className="ig-btn primary"
+                  onClick={() => openLive(`https://www.instagram.com/stories/${encodeURIComponent(profile.username)}/`)}
+                >
+                  Watch story
+                </button>
+                <button
+                  className="ig-btn"
+                  onClick={() => openLive(`https://www.instagram.com/${encodeURIComponent(profile.username)}/`)}
+                >
+                  View on Instagram
+                </button>
+              </>
+            )}
+          </div>
+          <div className="ig-stats">
+            <span><b>{formatCount(profile.post_count)}</b> posts</span>
+            <span><b>{formatCount(profile.follower_count)}</b> followers</span>
+            <span><b>{formatCount(profile.following_count)}</b> following</span>
+          </div>
+          <div className="ig-bio">
+            <b>{profile.display_name}</b>
+            {profile.is_private ? <div className="ig-muted">Private account</div> : null}
+            <div>{profile.bio}</div>
+          </div>
         </div>
-        <div className="profile-stats">
-          <div className="stat">
-            <span className="label">Followers</span>
-            <span className="value">{profile.follower_count ?? '—'}</span>
-          </div>
-          <div className="stat">
-            <span className="label">Following</span>
-            <span className="value">{profile.following_count ?? '—'}</span>
-          </div>
-          <div className="stat">
-            <span className="label">Posts</span>
-            <span className="value">{profile.post_count ?? '—'}</span>
-          </div>
-        </div>
-      </div>
+      </header>
 
       {profile.platform === 'instagram' && (
         <>
-          <PostGrid targetId={Number(id)} onOpen={openLive} onDownload={downloadPost} busy={downloading} />
+          <PostGrid targetId={Number(id)} owner={owner}onOpen={openLive} onDownload={downloadPost} busy={downloading} />
           <div ref={liveView}>
             {openUrl && (
               <button className="btn btn-primary live-action" onClick={() => openLive(null)}>

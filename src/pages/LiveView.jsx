@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-const postCode = (url) => url.match(/\/(?:p|reel|tv)\/([\w-]+)/)?.[1];
+const postCode = (pathname) => pathname.match(/^(?:\/[\w.]+)?\/(?:p|reel|tv)\/([\w-]+)/)?.[1];
 
 function LiveView({ url, onDownloadPost, onDownloadStory, busy }) {
   const view = useRef(null);
@@ -17,9 +17,10 @@ function LiveView({ url, onDownloadPost, onDownloadStory, busy }) {
     };
   }, []);
 
-  const code = postCode(currentUrl);
-  const isHighlight = currentUrl.includes('/stories/highlights/');
-  const isStory = !isHighlight && /\/stories\/[\w.]+\/\d+/.test(currentUrl);
+  const { pathname } = new URL(currentUrl);
+  const code = postCode(pathname);
+  const isHighlight = /^\/stories\/highlights\/\d+/.test(pathname);
+  const isStory = !isHighlight && /^\/stories\/[\w.]+\/\d+/.test(pathname);
 
   let label = 'Open a post, story or highlight below to download it';
   if (code) label = 'Download this post';

@@ -2,15 +2,14 @@
   "name": "osint-platform",
   "version": "0.1.0",
   "description": "OSINT Platform",
-  "main": "src/main.js",
+  "main": "electron/main.js",
   "author": "OSINT",
   "license": "MIT",
   "scripts": {
-    "react-start": "react-scripts start",
-    "react-build": "react-scripts build",
-    "electron": "wait-on http://localhost:3000 && electron .",
-    "electron-dev": "concurrently \"npm run react-start\" \"wait-on http://localhost:3000 && electron .\"",
-    "start": "electron ."
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "electron": "electron .",
+    "dev": "concurrently -k \"npm start\" \"wait-on http://localhost:3000 && electron .\""
   },
   "dependencies": {
     "axios": "1.6.0",

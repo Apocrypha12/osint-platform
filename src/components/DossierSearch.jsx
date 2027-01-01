@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import EvidenceList from './EvidenceList';
 
 // Checks a username against about fifty sites with Maigret's database. Each hit is a lead, not proof it is the same person.
 function DossierSearch({ username }) {
@@ -30,6 +31,7 @@ function DossierSearch({ username }) {
           <ul style={{ columns: 3, listStyle: 'none', padding: 0 }}>
             {result.found.map((f) => <li key={f.site}>{f.site}</li>)}
           </ul>
+          <EvidenceList graph={result.graph} changes={result.changes} />
         </>
       )}
     </section>

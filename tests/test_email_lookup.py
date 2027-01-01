@@ -65,3 +65,17 @@ def test_gravatar_uses_md5_of_the_normalized_email(monkeypatch):
 def test_gravatar_404_means_no_picture(monkeypatch):
     monkeypatch.setattr(email_lookup.httpx, "get", lambda url, params, timeout: FakeResponse(404))
     assert email_lookup.gravatar("someone@example.com") == {"exists": False, "avatar_url": None}
+
+
+def test_records_evidence_for_holehe_and_gravatar(sites, tmp_path):
+    import db as database
+
+    path = tmp_path / "e.db"
+    database.init_db(path)
+    conn = database.connect(path)
+    result = email_lookup.find_accounts("someone@example.com", db=conn)
+
+    assert [c["provider"] for c in result["changes"]] == ["holehe", "gravatar"]
+    assert result["changes"][0]["first_check"] is True
+    assert [g["b"] for g in result["graph"]] == ["site:registered"]
+    assert result["graph"][0]["status"] == "observed"

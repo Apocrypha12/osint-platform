@@ -5,6 +5,8 @@ import httpx
 import trio
 from holehe.core import get_functions, import_submodules, is_email, launch_module
 
+from scripts import evidence
+
 TIMEOUT = 10
 AVATAR = "https://www.gravatar.com/avatar/{digest}"
 
@@ -32,7 +34,7 @@ async def _check(email, websites, out):
         await client.aclose()
 
 
-def find_accounts(email: str) -> dict:
+def find_accounts(email: str, db=None) -> dict:
     if not is_email(email):
         raise ValueError("Enter a full email address, such as name@example.com")
     websites = get_functions(import_submodules("holehe.modules"))
@@ -50,10 +52,23 @@ def find_accounts(email: str) -> dict:
         ),
         key=lambda r: r["site"],
     )
-    return {
+    answered = len({r["name"] for r in out if not r.get("rateLimit")})
+    picture = gravatar(email)
+    result = {
         "found": found,
-        "answered": len({r["name"] for r in out if not r.get("rateLimit")}),
+        "answered": answered,
         "total": len(websites),
         "rate_limited": sorted({r["name"] for r in out if r.get("rateLimit")}),
-        "gravatar": gravatar(email),
+        "gravatar": picture,
     }
+    if db is not None:
+        seed = f"email:{email.strip().lower()}"
+        changes = [evidence.record(db, seed, "holehe", [
+            {"a": seed, "relation": "registered on", "b": f"site:{f['site']}", "status": "observed",
+             "source": f["domain"]} for f in found], ok=answered > 0)]
+        changes.append(evidence.record(db, seed, "gravatar", [
+            {"a": seed, "relation": "has a gravatar picture", "b": "site:gravatar.com", "status": "observed",
+             "source": picture["avatar_url"]}] if picture["exists"] else [], ok=picture["exists"] is not None))
+        result["changes"] = changes
+        result["graph"] = evidence.graph(db, seed)
+    return result

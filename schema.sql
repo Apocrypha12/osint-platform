@@ -327,3 +327,25 @@ CREATE INDEX IF NOT EXISTS idx_seo_pages_slug ON seo_pages(slug);
 CREATE INDEX IF NOT EXISTS idx_bypass_target ON bypass_attempts(target_id, created_at DESC);
 -- A repeated payment notice must not add the credits twice
 CREATE UNIQUE INDEX IF NOT EXISTS idx_credit_transactions_charge ON credit_transactions(stripe_charge_id);
+
+CREATE TABLE IF NOT EXISTS evidence_runs (
+    id          INTEGER PRIMARY KEY,
+    seed        TEXT NOT NULL,
+    provider    TEXT NOT NULL,
+    ran_at      TEXT NOT NULL,
+    ok          INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS evidence_links (
+    id          INTEGER PRIMARY KEY,
+    seed        TEXT NOT NULL,
+    a           TEXT NOT NULL,
+    relation    TEXT NOT NULL,
+    b           TEXT NOT NULL,
+    status      TEXT NOT NULL,
+    provider    TEXT NOT NULL,
+    source      TEXT,
+    first_run   INTEGER NOT NULL,
+    last_run    INTEGER NOT NULL,
+    UNIQUE (seed, a, relation, b, provider)
+);

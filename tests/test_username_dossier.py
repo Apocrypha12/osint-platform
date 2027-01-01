@@ -43,3 +43,19 @@ def test_empty_report_means_no_hits(monkeypatch):
 def test_rejects_usernames_that_could_change_the_command(bad):
     with pytest.raises(ValueError):
         username_dossier.find_handle(bad)
+
+
+def test_records_candidate_links_when_given_a_database(monkeypatch, tmp_path):
+    import db as database
+
+    path = tmp_path / "d.db"
+    database.init_db(path)
+    conn = database.connect(path)
+    report = {"Wikipedia": {"status": {"site_name": "Wikipedia", "url": "https://en.wikipedia.org/wiki/User:sam",
+                                       "status": "Claimed"}}}
+    monkeypatch.setattr(username_dossier.subprocess, "run", fake_maigret(report))
+    result = username_dossier.find_handle("sam", top_sites=20, db=conn)
+
+    assert result["changes"][0]["first_check"] is True
+    assert result["graph"][0]["status"] == "possible"
+    assert result["graph"][0]["b"] == "site:Wikipedia"

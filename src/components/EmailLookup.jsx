@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import EvidenceList from './EvidenceList';
 
 // Finds the sites an email address is registered on. Sites may show the address to nobody; results are leads, not proof.
 function EmailLookup() {
@@ -49,6 +50,7 @@ function EmailLookup() {
               </li>
             ))}
           </ul>
+          <EvidenceList graph={result.graph} changes={result.changes} />
           {result.gravatar?.exists && (
             <p className="posts-note">
               Has a public Gravatar picture at {result.gravatar.avatar_url}

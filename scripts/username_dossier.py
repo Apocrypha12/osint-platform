@@ -1,19 +1,27 @@
-"""Username check across Maigret's site database, run as its command-line tool."""
+"""Username check across Maigret's site database, run as its command-line tool, then checked against each page."""
 import json
 import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import httpx
 
 from scripts import evidence
 
 USERNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}")
 TIMEOUT = 300
-CANDIDATE = "handle is registered; nothing ties it to the target"
+PAGE_TIMEOUT = 10
+VERIFY_WORKERS = 10
+NOTE = {
+    "likely": "the page shows this handle and the person's display name",
+    "candidate": "the page shows this handle; nothing else ties it to the target",
+}
 
 
-def find_handle(username: str, top_sites: int = 50, db=None) -> dict:
+def find_handle(username: str, top_sites: int = 50, display_name: str = "", db=None) -> dict:
     if not USERNAME.fullmatch(username):
         raise ValueError("Use only letters, numbers, dots, dashes and underscores for the username")
     with tempfile.TemporaryDirectory() as folder:
@@ -24,22 +32,45 @@ def find_handle(username: str, top_sites: int = 50, db=None) -> dict:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         report = Path(folder) / f"report_{username}_simple.json"
-        ran = report.exists()
-        data = json.loads(report.read_text(encoding="utf-8")) if ran else {}
+        if not report.exists():
+            raise ValueError("Maigret did not finish the check. Try again in a minute.")
+        data = json.loads(report.read_text(encoding="utf-8"))
+    claimed = [
+        {"site": site, "url": status.get("url")}
+        for site, entry in data.items()
+        for status in [entry.get("status") or {}]
+        if status.get("status") == "Claimed" and status.get("url")
+    ]
+    with ThreadPoolExecutor(max_workers=VERIFY_WORKERS) as pool:
+        tiers = list(pool.map(lambda hit: _tier(hit["url"], username, display_name), claimed))
     found = sorted(
         (
-            {"site": site, "url": status.get("url"), "confidence": "candidate", "note": CANDIDATE}
-            for site, entry in data.items()
-            for status in [entry.get("status") or {}]
-            if status.get("status") == "Claimed"
+            {"site": hit["site"], "url": hit["url"], "confidence": tier, "note": NOTE[tier]}
+            for hit, tier in zip(claimed, tiers) if tier
         ),
-        key=lambda f: f["site"],
+        key=lambda f: (f["confidence"] != "likely", f["site"]),
     )
-    result = {"found": found, "sites_checked": top_sites}
+    result = {"found": found, "sites_checked": top_sites, "unverified": sum(1 for t in tiers if not t)}
     if db is not None:
         seed = f"username:{username.lower()}"
         result["changes"] = [evidence.record(db, seed, "maigret", [
-            {"a": seed, "relation": "claims handle on", "b": f"site:{f['site']}", "status": "possible",
-             "source": f["url"]} for f in found], ok=ran)]
+            {"a": seed, "relation": "claims handle on", "b": f"site:{f['site']}",
+             "status": "likely" if f["confidence"] == "likely" else "possible", "source": f["url"]}
+            for f in found], ok=True)]
         result["graph"] = evidence.graph(db, seed)
     return result
+
+
+def _tier(url: str, username: str, display_name: str):
+    try:
+        response = httpx.get(url, timeout=PAGE_TIMEOUT, follow_redirects=True)
+    except httpx.HTTPError:
+        return None
+    if response.status_code != 200:
+        return None
+    text = response.text.lower()
+    if username.lower() not in text:
+        return None
+    if display_name.strip() and display_name.strip().lower() in text:
+        return "likely"
+    return "candidate"

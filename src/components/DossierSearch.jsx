@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import EvidenceList from './EvidenceList';
 
 // Checks a username against about fifty sites with Maigret's database. Each hit is a lead, not proof it is the same person.
-function DossierSearch({ username }) {
+function DossierSearch({ username, displayName }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
 
@@ -10,7 +10,7 @@ function DossierSearch({ username }) {
     setBusy(true);
     setResult(null);
     try {
-      setResult(await window.api.dossier.search(username));
+      setResult(await window.api.dossier.search(username, displayName));
     } catch (error) {
       setResult({ ok: false, error: error.message });
     }
@@ -26,10 +26,15 @@ function DossierSearch({ username }) {
       {result && result.ok && (
         <>
           <p className="posts-note" role="status">
-            Claimed on {result.found.length} of {result.sites_checked} sites checked. Leads only: the same name can belong to someone else.
+            {result.found.length} page(s) show this handle out of {result.sites_checked} sites checked
+            ({result.unverified} claimed but did not show it). Leads only: the same name can belong to someone else.
           </p>
           <ul style={{ columns: 3, listStyle: 'none', padding: 0 }}>
-            {result.found.map((f) => <li key={f.site}>{f.site}</li>)}
+            {result.found.map((f) => (
+              <li key={f.site} title={f.note}>
+                {f.site} <span className="ig-muted">{f.confidence}</span>
+              </li>
+            ))}
           </ul>
           <EvidenceList graph={result.graph} changes={result.changes} />
         </>

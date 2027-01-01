@@ -501,9 +501,9 @@ function registerUsernameHandlers() {
       return { ok: false, error: err.message };
     }
   });
-  ipcMain.handle('dossier-search', async (_event, username) => {
+  ipcMain.handle('dossier-search', async (_event, username, displayName) => {
     try {
-      return { ok: true, ...(await callPy('scripts.username_dossier', 'find_handle', { username })) };
+      return { ok: true, ...(await callPy('scripts.username_dossier', 'find_handle', { username, display_name: displayName || '' })) };
     } catch (err) {
       return { ok: false, error: err.message };
     }

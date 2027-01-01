@@ -8,8 +8,10 @@ contextBridge.exposeInMainWorld('api', {
   getFollowerHistory: () => ipcRenderer.invoke('get-follower-history'),
   getActivity: () => ipcRenderer.invoke('get-activity'),
   getProfile: (targetId) => ipcRenderer.invoke('get-profile', targetId),
-  getPosts: (targetId, limit) => ipcRenderer.invoke('get-posts', targetId, limit),
+  getPosts: (targetId) => ipcRenderer.invoke('get-posts', targetId),
   getFollowers: (targetId, limit) => ipcRenderer.invoke('get-followers', targetId, limit),
+  fetchPosts: (targetId) => ipcRenderer.invoke('fetch-posts', targetId),
+  getPostsTarget: () => ipcRenderer.invoke('get-posts-target'),
   runScheduler: () => ipcRenderer.invoke('run-scheduler'),
   stopScheduler: () => ipcRenderer.invoke('stop-scheduler'),
 });

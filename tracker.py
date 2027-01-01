@@ -6,8 +6,11 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import requests
+
 from adapter import Capability
 from db import connect, utcnow_iso
+from models import Profile
 
 
 class FollowerTracker:
@@ -191,7 +194,7 @@ class FollowerTracker:
 
     # -- shared post recording -----------------------------------------------
     def _record_posts(
-        self, conn, target_id: int, posts, *, source: str, event: str
+        self, conn, target_id: int, posts, *, source: str, event: str, baseline: bool | None = None
     ) -> tuple[list[str], bool]:
         """Insert posts, emit events for genuinely new ones.
 
@@ -199,13 +202,14 @@ class FollowerTracker:
         first pass for this source — rows are recorded but no events fire.
         """
         now = utcnow_iso()
-        baseline = (
-            conn.execute(
-                "SELECT COUNT(*) AS n FROM posts WHERE target_id=? AND source=?",
-                (target_id, source),
-            ).fetchone()["n"]
-            == 0
-        )
+        if baseline is None:
+            baseline = (
+                conn.execute(
+                    "SELECT COUNT(*) AS n FROM posts WHERE target_id=? AND source=?",
+                    (target_id, source),
+                ).fetchone()["n"]
+                == 0
+            )
 
         new_ids: list[str] = []
         for p in posts:
@@ -227,7 +231,7 @@ class FollowerTracker:
                     taken,
                     now,
                     now,
-                    json.dumps(p.raw),
+                    "{}",
                     source,
                 ),
             )
@@ -256,26 +260,61 @@ class FollowerTracker:
 
     # -- posts (regular feed) -----------------------------------------------
     def poll_posts(self) -> dict:
-        """Poll posts: fetch → save with baseline guard → emit new_post events."""
+        """Save every post, one commit each so progress survives an interruption.
+
+        Once a full pass has finished, later runs stop at the first post already saved.
+        """
         conn = connect(self.db_path)
-        run_id = self._start_run(conn, None, "posts")
+        target_id = conn.execute(
+            "SELECT id FROM targets WHERE platform=? AND username=?",
+            (self.platform, self.username),
+        ).fetchone()["id"]
+        caught_up = conn.execute(
+            "SELECT 1 FROM scrape_runs WHERE target_id=? AND kind='posts' AND status='ok'",
+            (target_id,),
+        ).fetchone() is not None
+        run_id = self._start_run(conn, target_id, "posts")
+        conn.commit()
+        seen = new = 0
         try:
-            profile = self.adapter.get_profile(self.username)
-            target_id = self._upsert_target(conn, profile)
-            conn.execute("UPDATE scrape_runs SET target_id=? WHERE id=?", (target_id, run_id))
-
-            posts = list(self.adapter.get_posts(profile))
-            new_ids, baseline = self._record_posts(conn, target_id, posts, source="feed", event="new_post")
-
-            self._finish_run(conn, run_id, "ok", len(posts))
+            profile = Profile(platform=self.platform, user_id=None, username=self.username)
+            for post in self.adapter.get_posts(profile):
+                known = conn.execute(
+                    "SELECT 1 FROM posts WHERE platform=? AND post_id=?",
+                    (self.platform, post.post_id),
+                ).fetchone() is not None
+                self._save_picture(post)
+                self._record_posts(
+                    conn, target_id, [post], source="feed", event="new_post", baseline=not caught_up
+                )
+                conn.commit()
+                seen += 1
+                new += not known
+                if caught_up and known and not post.is_pinned:
+                    break
+            self._finish_run(conn, run_id, "ok", new)
             conn.commit()
-            return {"posts": len(posts), "new": len(new_ids), "baseline": baseline}
+            return {"checked": seen, "new": new}
         except Exception as e:
-            self._finish_run(conn, run_id, "error", 0, repr(e))
+            self._finish_run(conn, run_id, "error", new, str(e))
             conn.commit()
             raise
         finally:
             conn.close()
+
+    def _save_picture(self, post) -> None:
+        """Keep a local copy, because the platform's image links expire."""
+        path = Path(self.db_path).parent / "media" / self.platform / f"{post.post_id}.jpg"
+        if path.exists() or not post.media_urls:
+            return
+        try:
+            response = requests.get(post.media_urls[0], timeout=30)
+            response.raise_for_status()
+        except requests.RequestException as e:
+            print(f"  Picture for {post.post_id} not saved: {e}")
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(response.content)
 
     # -- collab posts -------------------------------------------------------
     def poll_collab(self) -> dict:
@@ -306,7 +345,6 @@ class FollowerTracker:
         out: dict = {"profile": self.poll_profile()}
         for name, fn, cap in (
             ("followers", self.poll, Capability.FOLLOWERS),
-            ("posts", self.poll_posts, Capability.POSTS),
             ("collab", self.poll_collab, Capability.COLLAB_POSTS),
         ):
             if not self.adapter.supports(cap):

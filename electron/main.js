@@ -1,7 +1,8 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, net, protocol } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const sqlite3 = require('sqlite3');
 
 const ROOT = path.join(__dirname, '..');
@@ -10,6 +11,9 @@ const SCHEDULER_PATH = path.join(ROOT, 'run_scheduler.exe');
 
 let db;
 let schedulerProcess = null;
+let postsTargetId = null;
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'media', privileges: { standard: true, secure: true } }]);
 
 const run = (sql, params = []) =>
   new Promise((resolve, reject) => {
@@ -50,13 +54,13 @@ function stopScheduler() {
   execFile('taskkill', ['/PID', String(schedulerProcess.pid), '/T', '/F'], () => {});
 }
 
-function runScheduler() {
+function runScheduler(args) {
   if (schedulerProcess) {
-    return { ok: false, output: 'Scheduler is already running.' };
+    return { ok: false, output: 'Another check is already running. Wait for it to finish or stop it.' };
   }
   return new Promise((resolve) => {
     let output = '';
-    const child = spawn(SCHEDULER_PATH, ['--once', '--db', DB_PATH], {
+    const child = spawn(SCHEDULER_PATH, [...args, '--db', DB_PATH], {
       cwd: ROOT,
       windowsHide: true,
       env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
@@ -79,7 +83,28 @@ function runScheduler() {
   });
 }
 
+async function fetchPosts(targetId) {
+  if (schedulerProcess) return runScheduler([]);
+  postsTargetId = targetId;
+  try {
+    return await runScheduler(['--posts', String(targetId)]);
+  } finally {
+    postsTargetId = null;
+  }
+}
+
+// media://instagram/<post id>.jpg -> media/instagram/<post id>.jpg
+function serveMedia(request) {
+  const { hostname, pathname } = new URL(request.url);
+  if (!/^[a-z]+$/.test(hostname) || !/^\/[\w-]+\.jpg$/.test(pathname)) {
+    return new Response(null, { status: 404 });
+  }
+  return net.fetch(pathToFileURL(path.join(ROOT, 'media', hostname, pathname)).toString());
+}
+
 function registerHandlers() {
+  protocol.handle('media', serveMedia);
+
   ipcMain.handle('add-target', async (_event, { platform, username, interval }) => {
     const now = new Date().toISOString().replace('Z', '+00:00');
     await run(
@@ -142,15 +167,17 @@ function registerHandlers() {
     return profile || null;
   });
 
-  ipcMain.handle('get-posts', (_event, targetId, limit = 10) =>
-    all('SELECT * FROM posts WHERE target_id = ? ORDER BY taken_at DESC LIMIT ?', [targetId, limit])
+  ipcMain.handle('get-posts', (_event, targetId) =>
+    all('SELECT * FROM posts WHERE target_id = ? ORDER BY taken_at DESC', [targetId])
   );
 
   ipcMain.handle('get-followers', (_event, targetId, limit = 10) =>
     all('SELECT * FROM follow_events WHERE target_id = ? ORDER BY id DESC LIMIT ?', [targetId, limit])
   );
 
-  ipcMain.handle('run-scheduler', runScheduler);
+  ipcMain.handle('run-scheduler', () => runScheduler(['--once']));
+  ipcMain.handle('fetch-posts', (_event, targetId) => fetchPosts(targetId));
+  ipcMain.handle('get-posts-target', () => postsTargetId);
   ipcMain.handle('stop-scheduler', stopScheduler);
 }
 

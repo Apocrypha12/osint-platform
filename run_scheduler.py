@@ -5,9 +5,10 @@ import argparse
 import os
 from pathlib import Path
 
-from db import init_db
+from db import connect, init_db
 from scheduler import SerialScheduler
 from registry import get_adapter
+from tracker import FollowerTracker
 from preflight import preflight
 
 
@@ -30,6 +31,23 @@ def adapter_factory(platform: str) -> object:
         )
 
     return get_adapter(platform, Path("sessions"), cfg)
+
+
+def save_posts(db_path: Path, target_id: int) -> None:
+    conn = connect(db_path)
+    target = conn.execute(
+        "SELECT platform, username FROM targets WHERE id=?", (target_id,)
+    ).fetchone()
+    conn.close()
+    if target is None:
+        raise SystemExit(f"No target with id {target_id}")
+    platform, username = target
+    tracker = FollowerTracker(db_path, adapter_factory(platform), platform, username)
+    try:
+        result = tracker.poll_posts()
+    except Exception as exc:
+        raise SystemExit(f"Stopped early, posts so far are saved: {exc}")
+    print(f"Done: {result['new']} new post(s) saved")
 
 
 def main():
@@ -64,10 +82,20 @@ def main():
         action="store_true",
         help="Skip credential/dependency checks",
     )
+    parser.add_argument(
+        "--posts",
+        type=int,
+        metavar="TARGET_ID",
+        help="Save all posts of one target and exit",
+    )
     args = parser.parse_args()
 
     db_path = Path(args.db)
     init_db(db_path)
+
+    if args.posts:
+        save_posts(db_path, args.posts)
+        return
 
     # Preflight checks (unless --skip-preflight)
     if not args.skip_preflight:

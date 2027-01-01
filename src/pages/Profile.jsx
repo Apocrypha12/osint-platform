@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
+import PostGrid from './PostGrid';
 import '../styles/Profile.css';
 
 function Profile() {
   const { id } = useParams();
   const [profile, setProfile] = useState(null);
-  const [posts, setPosts] = useState([]);
-  const [followers, setFollowers] = useState([]);
+  const [openUrl, setOpenUrl] = useState(null);
+  const liveView = useRef(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -18,18 +19,17 @@ function Profile() {
       if (id) {
         const profileData = await window.api.getProfile(id);
         setProfile(profileData);
-
-        const postsData = await window.api.getPosts(id, 10);
-        setPosts(postsData);
-
-        const followersData = await window.api.getFollowers(id, 10);
-        setFollowers(followersData);
       }
       setLoading(false);
     } catch (error) {
       console.error('Error fetching profile:', error);
       setLoading(false);
     }
+  };
+
+  const openPost = (url) => {
+    setOpenUrl(url);
+    liveView.current.scrollIntoView({ behavior: 'smooth' });
   };
 
   if (loading) {
@@ -64,50 +64,22 @@ function Profile() {
         </div>
       </div>
 
-      {profile.platform === 'instagram' ? (
-        <webview
-          className="instagram-view"
-          src={`https://www.instagram.com/${encodeURIComponent(profile.username)}/`}
-          partition="persist:instagram"
-        />
-      ) : (
-        <div className="profile-content">
-          <div className="section">
-            <h3>Recent Posts</h3>
-            {posts.length === 0 ? (
-              <p className="empty">No posts found</p>
-            ) : (
-              <div className="posts-grid">
-                {posts.map((post) => (
-                  <div key={post.id} className="post-card">
-                    <p className="caption">{post.caption}</p>
-                    <small className="date">{new Date(post.taken_at).toLocaleDateString()}</small>
-                    <div className="engagement">
-                      <span>❤️ {post.like_count || 0}</span>
-                      <span>💬 {post.comment_count || 0}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+      {profile.platform === 'instagram' && (
+        <>
+          <PostGrid targetId={Number(id)} onOpen={openPost} />
+          <div ref={liveView}>
+            {openUrl && (
+              <button className="btn btn-primary live-back" onClick={() => setOpenUrl(null)}>
+                Back to full profile
+              </button>
             )}
+            <webview
+              className="instagram-view"
+              src={openUrl || `https://www.instagram.com/${encodeURIComponent(profile.username)}/`}
+              partition="persist:instagram"
+            />
           </div>
-
-          <div className="section">
-            <h3>Followers Sample</h3>
-            {followers.length === 0 ? (
-              <p className="empty">No followers data</p>
-            ) : (
-              <div className="followers-list">
-                {followers.map((follower) => (
-                  <div key={follower.id} className="follower-item">
-                    <span className="name">{follower.display_name || follower.username}</span>
-                    <span className="username">@{follower.username}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        </>
       )}
     </div>
   );

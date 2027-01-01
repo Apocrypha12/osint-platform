@@ -55,3 +55,5 @@ out/
 # Built and downloaded binaries
 /*.exe
 /electron.zip
+# Saved pictures
+/media/

@@ -1,26 +1,46 @@
 """Instagram adapter for OSINT collection."""
+from datetime import timezone
+from typing import Iterator
+
 from adapter import PlatformAdapter, Capability
-from models import Profile
+from models import Post, Profile
 
 
 class InstagramAdapter(PlatformAdapter):
     """Instagram adapter using instaloader library."""
 
     platform = "instagram"
-    capabilities = Capability.PROFILE
+    capabilities = Capability.PROFILE | Capability.POSTS
 
     def __init__(self, session_dir, config=None, downloader=None):
         super().__init__(session_dir, config, downloader)
-        self.L = None
+
+    def _load(self, username: str):
+        import instaloader
+
+        loader = instaloader.Instaloader(
+            user_agent="OSINT/1.0", max_connection_attempts=1, request_timeout=30
+        )
+        return instaloader.Profile.from_username(loader.context, username)
+
+    def get_posts(self, profile: Profile, limit: int = None) -> Iterator[Post]:
+        """Yield posts newest first (pinned posts lead). Each one costs a request."""
+        for post in self._load(profile.username).get_posts():
+            yield Post(
+                post_id=post.shortcode,
+                url=f"https://www.instagram.com/p/{post.shortcode}/",
+                caption=post.caption,
+                taken_at=post.date_utc.replace(tzinfo=timezone.utc),
+                like_count=post.likes,
+                comment_count=post.comments,
+                media_urls=[post.url],
+                is_pinned=post.is_pinned,
+            )
 
     def get_profile(self, username: str) -> Profile:
         """Get Instagram profile info."""
         try:
-            import instaloader
-            L = instaloader.Instaloader(
-                user_agent="OSINT/1.0", max_connection_attempts=1, request_timeout=30
-            )
-            profile = instaloader.Profile.from_username(L.context, username)
+            profile = self._load(username)
             return Profile(
                 platform=self.platform,
                 user_id=str(profile.userid),

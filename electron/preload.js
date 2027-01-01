@@ -1,3 +1,5 @@
+console.log('✅ PRELOAD LOADED');
+
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {

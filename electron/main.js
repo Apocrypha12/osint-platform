@@ -28,6 +28,10 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+  win.webContents.on('preload-error', (event, preloadPath, error) => {
+    console.error('❌ PRELOAD ERROR:', preloadPath, error);
+  });
+
   win.loadURL('http://localhost:3000');
 }
 

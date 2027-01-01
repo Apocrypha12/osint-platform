@@ -25,6 +25,7 @@ def init_db(db_path: Path | str) -> None:
         conn.commit()
         # Ensure status column exists for existing databases
         _ensure_status_column(conn)
+        _ensure_provider_column(conn)
     finally:
         conn.close()
 
@@ -43,6 +44,13 @@ def _ensure_status_column(conn) -> None:
             conn.commit()
     except Exception:
         pass  # Column might already exist or table doesn't exist yet
+
+
+def _ensure_provider_column(conn) -> None:
+    columns = [row[1] for row in conn.execute("PRAGMA table_info(targets)")]
+    if "provider_override" not in columns:
+        conn.execute("ALTER TABLE targets ADD COLUMN provider_override TEXT")
+        conn.commit()
 
 
 def utcnow_iso() -> str:

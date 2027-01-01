@@ -5,13 +5,15 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { pathToFileURL } = require('url');
 const sqlite3 = require('sqlite3');
-const { collectComments, getComments, getCommentsFromEmbed } = require('./comments');
+const { collectComments, getComments, getCommentsFromEmbed, getCommentsFromHiker } = require('./comments');
 const { createInstagram, keepLogin } = require('./instagram');
 const { checkFollows } = require('./follows');
 const { createSettings, sendTelegram } = require('./settings');
 const { createDownloads, deliver } = require('./mdm');
 const { callPy } = require('./py_bridge');
 const { storyFiles } = require('./stories');
+const hiker = require('./hiker_stories');
+const { searchUsername } = require('./username_search');
 const { avatarFile } = require('./avatars');
 const { signedInProfile, waitForPage } = require('./signed_in');
 const { registerFeatureHandlers } = require('./ipc/features');
@@ -100,6 +102,10 @@ async function initDb() {
   const columns = await all('PRAGMA table_info(follow_events)');
   if (!columns.some((c) => c.name === 'direction')) {
     await exec("ALTER TABLE follow_events ADD COLUMN direction TEXT NOT NULL DEFAULT 'followers'");
+  }
+  const targetColumns = await all('PRAGMA table_info(targets)');
+  if (!targetColumns.some((c) => c.name === 'provider_override')) {
+    await exec('ALTER TABLE targets ADD COLUMN provider_override TEXT');
   }
   console.log('DB open:', DB_PATH);
 }
@@ -248,6 +254,7 @@ function collectTargetComments(sender, targetId) {
     if (!posts.length) throw new Error('This account has no saved posts with comments. Get its posts first.');
     let savedSoFar = 0;
     try {
+      await waitForPage(findInstagramPage);
       const { saved, done } = await collectComments({
         instagram: instagram(),
         shortcodes: posts.map((p) => p.post_id),
@@ -283,7 +290,8 @@ function checkTargetFollows(sender, targetId) {
 // Tries without a login first. The signed-in account is used only when that finds nothing.
 async function reprobe(sender, targetId) {
   const anonymous = await callPy('scripts.reprobe_restricted', 'run_one', { target_id: targetId });
-  if (anonymous.ok) return anonymous;
+  // A pinned target goes through its provider only, never your account.
+  if (anonymous.ok || anonymous.pinned) return anonymous;
   const result = await runInstagramJob(sender, 'reprobe-progress', async () => {
     const { username } = await get("SELECT username FROM targets WHERE id = ? AND platform = 'instagram'", [targetId]);
     await waitForPage(findInstagramPage);
@@ -325,17 +333,42 @@ async function withAlerts(work) {
   return result;
 }
 
-async function loadComments(shortcode, cursor) {
+// The same page can be asked for twice at once; it is read, and paid for, only once.
+const loading = new Map();
+
+function loadComments(shortcode, cursor) {
+  const key = `${shortcode} ${cursor || ''}`;
+  if (!loading.has(key)) loading.set(key, readComments(shortcode, cursor).finally(() => loading.delete(key)));
+  return loading.get(key);
+}
+
+async function readComments(shortcode, cursor) {
   try {
+    await waitForPage(findInstagramPage);
     const page = await getComments(instagram(), shortcode, cursor);
     await saveComments(shortcode, page.comments).catch((err) => console.error('Saving comments failed:', err));
+    console.log(`Comments for ${shortcode}: ${page.comments.length}`);
     return { ok: true, ...page };
   } catch (err) {
+    console.error(`Comments for ${shortcode} failed: ${err.message}`);
+    if (err.loginNeeded && process.env.HIKERAPI_KEY) {
+      try {
+        const page = await getCommentsFromHiker(shortcode, cursor, process.env.HIKERAPI_KEY);
+        await saveComments(shortcode, page.comments).catch((e) => console.error('Saving comments failed:', e));
+        console.log(`Comments for ${shortcode} from HikerAPI: ${page.comments.length}`);
+        return { ok: true, ...page };
+      } catch (hikerErr) {
+        console.error(`Comments for ${shortcode} from HikerAPI failed: ${hikerErr.message}`);
+        return { ok: false, error: hikerErr.message };
+      }
+    }
     if (err.loginNeeded && !cursor) {
       // Fall back to embed endpoint (public, limited comments)
       try {
         const page = await getCommentsFromEmbed(shortcode);
-        return { ok: true, ...page, limited: true };
+        // An empty public page says nothing about whether the post has comments.
+        if (!page.comments.length) return { ok: false, error: err.message, loginNeeded: true };
+        return { ok: true, ...page, limited: true, loginNeeded: true };
       } catch (embedErr) {
         return { ok: false, error: `No login & embed failed: ${embedErr.message}`, loginNeeded: true };
       }
@@ -367,10 +400,107 @@ async function serveAvatar(targetId) {
   return file ? net.fetch(pathToFileURL(file).toString()) : new Response(null, { status: 404 });
 }
 
+// Media found through HikerAPI. The page only gets a short key, never an address to fetch.
+const remoteMedia = [];
+const remoteSets = [];
+const mediaKey = (url) => (url ? `media://remote/${remoteMedia.push(url) - 1}` : null);
+
+async function serveRemote(request, index) {
+  const url = remoteMedia[index];
+  if (!url) return new Response(null, { status: 404 });
+  const range = request.headers.get('range');
+  const reply = await net.fetch(url, { headers: range ? { range } : {} });
+  // Only these are passed on; Instagram's cross-origin header would stop the page from showing it.
+  const headers = {};
+  for (const name of ['content-type', 'content-length', 'content-range', 'accept-ranges']) {
+    if (reply.headers.get(name)) headers[name] = reply.headers.get(name);
+  }
+  return new Response(reply.body, { status: reply.status, headers });
+}
+
+// Runs one HikerAPI request for a saved Instagram target.
+async function askHiker(targetId, work) {
+  try {
+    const target = await get(
+      `SELECT username, COALESCE(NULLIF(user_id, ''), (SELECT user_id FROM profile_snapshots s
+         WHERE s.target_id = targets.id ORDER BY s.id DESC LIMIT 1)) AS user_id
+       FROM targets WHERE id = ? AND platform = 'instagram'`,
+      [targetId]
+    );
+    if (!target?.user_id) throw new Error('This account has no saved id yet. Check it first.');
+    return { ok: true, ...(await work(target, process.env.HIKERAPI_KEY)) };
+  } catch (err) {
+    console.error(`HikerAPI stories failed: ${err.message}`);
+    return { ok: false, error: err.message };
+  }
+}
+
+// Remembers the files so they can be downloaded without asking HikerAPI again.
+function showItems(target, prefix, items) {
+  console.log(`HikerAPI ${prefix}: ${items.length} item(s)`);
+  const files = items.map((i) => ({ url: i.url, name: `${i.date}_${prefix}_${i.pk}.${i.video ? 'mp4' : 'jpg'}` }));
+  return {
+    set: remoteSets.push({ owner: target.username, files }) - 1,
+    items: items.map((i) => ({ src: mediaKey(i.url), thumb: mediaKey(i.image), video: i.video, date: i.date })),
+  };
+}
+
+function registerHikerHandlers() {
+  ipcMain.handle('hiker-stories', (_event, targetId) =>
+    askHiker(targetId, async (t, key) => showItems(t, 'story', await hiker.getStories(t.user_id, key))));
+  ipcMain.handle('hiker-highlights', (_event, targetId, cursor) =>
+    askHiker(targetId, async (t, key) => {
+      const page = await hiker.getHighlights(t.user_id, key, cursor);
+      return { next: page.next, highlights: page.highlights.map((h) => ({ ...h, cover: mediaKey(h.cover) })) };
+    }));
+  ipcMain.handle('hiker-highlight', (_event, targetId, id) =>
+    askHiker(targetId, async (t, key) => {
+      if (!/^\d+$/.test(id)) throw new Error('Not a valid highlight');
+      return showItems(t, `highlight_${id}`, await hiker.getHighlight(id, key));
+    }));
+  ipcMain.handle('hiker-download', async (_event, set) => {
+    const found = remoteSets[set];
+    if (!found || !/^[\w.]+$/.test(found.owner) || /^\.+$/.test(found.owner)) {
+      return { ok: false, error: 'Open the stories again first.' };
+    }
+    const result = await download(async () => found);
+    return { ok: result.ok, output: result.output, error: result.output };
+  });
+}
+
+// Only links that a search returned can be opened in the browser.
+const foundLinks = new Set();
+let stopSearch = false;
+
+function registerUsernameHandlers() {
+  ipcMain.handle('username-stop', () => {
+    stopSearch = true;
+  });
+  ipcMain.handle('username-search', async (event, username) => {
+    try {
+      stopSearch = false;
+      console.log('Username search started');
+      const result = await searchUsername(username, {
+        isStopped: () => stopSearch || event.sender.isDestroyed(),
+        onProgress: (now) => {
+          now.found.forEach((f) => foundLinks.add(f.url));
+          if (!event.sender.isDestroyed()) event.sender.send('username-progress', now);
+        },
+      });
+      console.log(`Username search: ${result.found.length} found, ${result.unanswered} of ${result.checked} unanswered`);
+      return { ok: true, ...result };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('username-open', (_event, url) => foundLinks.has(url) && shell.openExternal(url));
+}
+
 // media://instagram/<file> -> media/instagram/<file>
 function serveMedia(request) {
   const { hostname, pathname } = new URL(request.url);
   if (hostname === 'avatar' && /^\/\d+$/.test(pathname)) return serveAvatar(Number(pathname.slice(1)));
+  if (hostname === 'remote' && /^\/\d+$/.test(pathname)) return serveRemote(request, Number(pathname.slice(1)));
   if (!/^[a-z]+$/.test(hostname) || !/^\/[\w-]+\.(jpg|mp4)$/.test(pathname)) {
     return new Response(null, { status: 404 });
   }
@@ -381,6 +511,8 @@ function serveMedia(request) {
 
 function registerHandlers() {
   protocol.handle('media', serveMedia);
+  registerHikerHandlers();
+  registerUsernameHandlers();
 
   ipcMain.handle('add-target', async (_event, { platform, username, interval }) => {
     const now = new Date().toISOString().replace('Z', '+00:00');

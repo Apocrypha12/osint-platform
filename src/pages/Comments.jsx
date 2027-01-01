@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import InstagramAvatar from '../components/InstagramAvatar';
+import InstagramLogin from '../components/InstagramLogin';
 
 function Comments({ shortcode, onLogin }) {
   const [comments, setComments] = useState([]);
@@ -41,6 +42,8 @@ function Comments({ shortcode, onLogin }) {
   return (
     <div className="comments">
       <h3>Comments</h3>
+      {/* Comments are read through this hidden Instagram page. */}
+      <InstagramLogin />
       {limited && <p className="posts-note" style={{ color: '#ffb000', marginBottom: '10px' }}>📝 Showing a few public comments (log in for full thread)</p>}
       {comments.map((c) => (
         <div className="comment" key={c.id}>

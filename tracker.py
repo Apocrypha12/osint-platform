@@ -12,6 +12,7 @@ import requests
 from adapter import Capability
 from db import connect, utcnow_iso
 from models import Profile
+from registry import PROVIDERS
 from adapters.backoff import next_poll_at
 from adapters.bypass_log import disabled_strategies, log_attempts
 
@@ -90,15 +91,18 @@ class FollowerTracker:
         """Fetch the profile and save a snapshot."""
         conn = connect(self.db_path)
         target = conn.execute(
-            "SELECT id FROM targets WHERE platform=? AND username=?",
+            "SELECT id, provider_override FROM targets WHERE platform=? AND username=?",
             (self.platform, self.username),
         ).fetchone()
         run_id = self._start_run(conn, target["id"] if target else None, "profile")
         conn.commit()  # release the write lock while the network request runs
         try:
-            if self.platform == "instagram" and hasattr(self.adapter, "fetch_profile_status"):
+            adapter = self.adapter
+            if target and target["provider_override"]:
+                adapter = PROVIDERS[target["provider_override"]](Path("sessions"))
+            if self.platform == "instagram" and hasattr(adapter, "fetch_profile_status"):
                 return self._poll_profile_with_status(conn, run_id)
-            profile = self.adapter.get_profile(self.username)
+            profile = adapter.get_profile(self.username)
             target_id = self._upsert_target(conn, profile)
             conn.execute("UPDATE scrape_runs SET target_id=? WHERE id=?", (target_id, run_id))
             self._set_target_status(conn, target_id, "active")

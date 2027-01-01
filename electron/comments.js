@@ -81,4 +81,30 @@ async function getCommentsFromEmbed(shortcode) {
   return { comments, next: null };
 }
 
-module.exports = { collectComments, getComments, getCommentsFromEmbed, mediaId };
+// HikerAPI reads comments with its own accounts, so no login is needed. Each call is a paid request.
+async function getCommentsFromHiker(shortcode, cursor, key, request = fetch) {
+  const query = new URLSearchParams({ id: mediaId(shortcode) });
+  if (cursor) query.set('page_id', cursor);
+  const reply = await request(`https://api.hikerapi.com/v2/media/comments?${query}`, {
+    headers: { 'x-access-key': key },
+  });
+  if (!reply.ok) {
+    const reasons = { 401: 'the key was rejected', 402: 'the account has no balance left', 429: 'too many requests' };
+    throw new Error(`HikerAPI: ${reasons[reply.status] || 'request failed'} (${reply.status})`);
+  }
+  const data = await reply.json();
+  const list = data.response?.comments;
+  if (!Array.isArray(list)) {
+    throw new Error(`HikerAPI sent no comment list (fields: ${Object.keys(data.response || data).join(', ')})`);
+  }
+  const when = (c) => {
+    const value = c.created_at_utc ?? c.created_at;
+    return (typeof value === 'number' ? value * 1000 : Date.parse(value)) || 0;
+  };
+  return {
+    comments: list.map((c) => ({ ...toComment(c), time: when(c), likes: c.comment_like_count ?? c.like_count ?? 0 })),
+    next: data.next_page_id || null,
+  };
+}
+
+module.exports = { collectComments, getComments, getCommentsFromEmbed, getCommentsFromHiker, mediaId };

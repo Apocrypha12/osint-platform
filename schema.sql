@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS targets (
     user_id     TEXT,
     status      TEXT DEFAULT 'active' CHECK (status IN ('active', 'restricted', 'rate_limited', 'not_found', 'deleted')),
     added_at    TEXT NOT NULL,
+    provider_override TEXT,
     UNIQUE(platform, username)
 );
 

@@ -26,14 +26,14 @@ def _probe(adapter, username: str) -> bool:
 
 def run_one(db, target_id: int) -> dict:
     """Re-probe one target from the app. `db` is the app's connection, injected by the worker."""
-    row = db.execute("SELECT username, platform FROM targets WHERE id = ?", (target_id,)).fetchone()
+    row = db.execute("SELECT username, platform, provider_override FROM targets WHERE id = ?", (target_id,)).fetchone()
     if row is None or row["platform"] != "instagram":
         raise ValueError("This target is not an Instagram target.")
     try:
         _probe(_adapter(), row["username"])
         return {"ok": True}
     except RuntimeError as exc:
-        return {"ok": False, "message": str(exc)}
+        return {"ok": False, "message": str(exc), "pinned": bool(row["provider_override"])}
 
 
 class _SignedInResult:
@@ -59,7 +59,7 @@ def run() -> int:
     usernames = [
         row["username"]
         for row in conn.execute(
-            "SELECT username FROM targets WHERE platform='instagram' AND status='restricted' ORDER BY id"
+            "SELECT username FROM targets WHERE platform='instagram' AND status='restricted' AND provider_override IS NULL ORDER BY id"
         ).fetchall()
     ]
     conn.close()

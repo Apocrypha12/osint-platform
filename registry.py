@@ -6,6 +6,7 @@ from adapters.snapchat import SnapchatAdapter
 from adapters.facebook import FacebookAdapter
 from adapters.reddit import RedditAdapter
 from adapters.saas import SaasAdapter
+from adapters.hikerapi import HikerApiAdapter
 
 SELF_HOSTED = {
     "instagram": InstagramAdapter,
@@ -15,6 +16,10 @@ SELF_HOSTED = {
     "facebook": FacebookAdapter,
     "reddit": RedditAdapter,
 }
+
+
+# Paid services a single target can be pinned to.
+PROVIDERS = {"hikerapi": HikerApiAdapter}
 
 
 def get_adapter(platform, session_dir, config=None, downloader=None, fallback=False):

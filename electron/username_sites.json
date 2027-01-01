@@ -1,0 +1,2974 @@
+{
+ "1000Kitap": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w-][\\w.-]*$",
+  "url": "https://1000kitap.com/{}",
+  "headers": {
+   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+  }
+ },
+ "E621": {
+  "errorMsg": [
+   "Not found.",
+   "is not a supported format for this page"
+  ],
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://e621.net/users/{}"
+ },
+ "1337x": {
+  "errorMsg": [
+   "<title>Error something went wrong.</title>",
+   "<head><title>404 Not Found</title></head>"
+  ],
+  "errorType": "message",
+  "regexCheck": "^[A-Za-z0-9]{4,12}$",
+  "url": "https://www.1337x.to/user/{}/"
+ },
+ "23HQ": {
+  "errorType": "status_code",
+  "url": "https://www.23hq.com/{}"
+ },
+ "Baekjoon": {
+  "errorType": "status_code",
+  "url": "https://www.acmicpc.net/user/{}"
+ },
+ "BitChute": {
+  "url": "https://www.bitchute.com/channel/{}/",
+  "urlProbe": "https://api.bitchute.com/api/beta/channel",
+  "errorType": "message",
+  "errorMsg": "Not Found - Unable to locate",
+  "request_method": "POST",
+  "request_payload": {
+   "channel_id": "{}"
+  }
+ },
+ "OP.GG": {
+  "errorType": "status_code",
+  "regexCheck": "^.+-[A-Za-z0-9]+$",
+  "url": "https://www.op.gg/summoners/kr/{}"
+ },
+ "Crackmes.one": {
+  "errorType": "status_code",
+  "url": "https://crackmes.one/user/{}",
+  "request_method": "GET"
+ },
+ "Gab": {
+  "errorType": "status_code",
+  "url": "https://gab.com/{}"
+ },
+ "Gettr": {
+  "url": "https://gettr.com/user/{}",
+  "urlProbe": "https://api.gettr.com/s/uinf/{}",
+  "errorType": "message",
+  "errorMsg": "E_USER_NOTFOUND"
+ },
+ "OldSchoolRunescape": {
+  "errorMsg": "No player",
+  "errorType": "message",
+  "url": "https://secure.runescape.com/m=hiscore_oldschool/hiscorepersonal.ws?user1={}"
+ },
+ "OpenAI Community": {
+  "url": "https://community.openai.com/u/{}",
+  "urlProbe": "https://community.openai.com/u/{}.json",
+  "errorType": "status_code",
+  "errorCode": 404
+ },
+ "Otzovik": {
+  "errorType": "status_code",
+  "url": "https://otzovik.com/profile/{}"
+ },
+ "Poshmark": {
+  "errorType": "status_code",
+  "url": "https://poshmark.com/closet/{}"
+ },
+ "Inflearn": {
+  "errorType": "status_code",
+  "url": "https://www.inflearn.com/users/@{}"
+ },
+ "Rive": {
+  "errorType": "status_code",
+  "url": "https://rive.app/@{}/"
+ },
+ "7Cups": {
+  "errorType": "status_code",
+  "url": "https://www.7cups.com/@{}"
+ },
+ "9GAG": {
+  "errorType": "status_code",
+  "url": "https://www.9gag.com/u/{}"
+ },
+ "EpicDuel": {
+  "errorMsg": "Search by Character Name",
+  "errorType": "message",
+  "url": "https://epicduel.artix.com/charpage.asp?id={}"
+ },
+ "APClips": {
+  "errorMsg": "Amateur Porn Content Creators",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://apclips.com/{}"
+ },
+ "F-List": {
+  "errorMsg": [
+   "No such character exists.",
+   "The specified character name has invalid characters."
+  ],
+  "errorType": "message",
+  "headers": {
+   "Cookie": "warning=1"
+  },
+  "isNSFW": true,
+  "url": "https://www.f-list.net/c/{}"
+ },
+ "About.me": {
+  "errorType": "status_code",
+  "url": "https://about.me/{}"
+ },
+ "Familjeliv": {
+  "errorMsg": "Användaren finns inte.",
+  "errorType": "message",
+  "url": "https://www.familjeliv.se/user/presentation/view/{}"
+ },
+ "Academia.edu": {
+  "errorType": "status_code",
+  "regexCheck": "^[^.]*$",
+  "url": "https://independent.academia.edu/{}"
+ },
+ "Inkbunny": {
+  "errorMsg": [
+   "User not found.",
+   "404 Not Found"
+  ],
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://inkbunny.net/{}"
+ },
+ "Acast": {
+  "errorType": "status_code",
+  "url": "https://shows.acast.com/{}"
+ },
+ "AdmireMe.Vip": {
+  "errorMsg": "Page Not Found",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://admireme.vip/{}"
+ },
+ "cryptocraft": {
+  "errorType": "status_code",
+  "url": "https://www.cryptocraft.com/{}"
+ },
+ "Airbit": {
+  "errorType": "status_code",
+  "url": "https://airbit.com/{}"
+ },
+ "energyexch": {
+  "errorType": "status_code",
+  "url": "https://www.energyexch.com/{}"
+ },
+ "Airliners": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.airliners.net/user/{}/profile/photos"
+ },
+ "forexfactory": {
+  "errorType": "status_code",
+  "url": "https://www.forexfactory.com/{}"
+ },
+ "All Things Worn": {
+  "errorMsg": "Sell Used Panties",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://www.allthingsworn.com/profile/{}"
+ },
+ "metalsmine": {
+  "errorType": "status_code",
+  "url": "https://www.metalsmine.com/{}"
+ },
+ "AllMyLinks": {
+  "errorMsg": "Page not found",
+  "errorType": [
+   "message",
+   "status_code"
+  ],
+  "regexCheck": "^[a-z0-9][a-z0-9-]{2,32}$",
+  "url": "https://allmylinks.com/{}"
+ },
+ "Manifold": {
+  "errorType": "status_code",
+  "url": "https://manifold.markets/{}",
+  "urlProbe": "https://manifold.markets/api/v0/user/{}"
+ },
+ "AniWorld": {
+  "errorMsg": "Nicht gefunden",
+  "errorType": "message",
+  "url": "https://aniworld.to/user/profil/{}"
+ },
+ "DDRaceNetwork": {
+  "errorType": "status_code",
+  "url": "https://ddnet.org/players/{}"
+ },
+ "Anilist": {
+  "errorType": "status_code",
+  "regexCheck": "^[A-Za-z0-9]{2,20}$",
+  "request_method": "POST",
+  "request_payload": {
+   "query": "query($name:String){User(name:$name){id}}",
+   "variables": {
+    "name": "{}"
+   }
+  },
+  "url": "https://anilist.co/user/{}/",
+  "urlProbe": "https://graphql.anilist.co/"
+ },
+ "Justpaste": {
+  "errorType": "status_code",
+  "url": "https://justpaste.it/u/{}"
+ },
+ "Apple Developer": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://developer.apple.com/forums/profile/{}"
+ },
+ "Kakao Chat": {
+  "errorMsg": "This chatroom is no longer available.",
+  "errorType": "message",
+  "url": "https://open.kakao.com/me/{}"
+ },
+ "Apple Discussions": {
+  "errorMsg": "Looking for something in Apple Support Communities?",
+  "errorType": "message",
+  "url": "https://discussions.apple.com/profile/{}"
+ },
+ "Kakao Story Account": {
+  "errorMsg": [
+   "\"error\":\"profile_not_found\"",
+   "\"error\":\"invalid_request\""
+  ],
+  "errorType": "message",
+  "headers": {
+   "X-Requested-With": "XMLHttpRequest"
+  },
+  "url": "https://story.kakao.com/{}",
+  "urlProbe": "https://story.kakao.com/a/profiles/{}"
+ },
+ "Aparat": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.aparat.com/{}/",
+  "urlProbe": "https://www.aparat.com/api/fa/v1/user/user/information/username/{}"
+ },
+ "Kakao Story Channel": {
+  "errorMsg": [
+   "\"error\":\"profile_not_found\""
+  ],
+  "errorType": "message",
+  "headers": {
+   "X-Requested-With": "XMLHttpRequest"
+  },
+  "url": "https://story.kakao.com/ch/{}",
+  "urlProbe": "https://story.kakao.com/a/profiles/@{}"
+ },
+ "Archive of Our Own": {
+  "errorType": "status_code",
+  "regexCheck": "^[^.]*?$",
+  "url": "https://archiveofourown.org/users/{}"
+ },
+ "Archive.org": {
+  "errorCode": [
+   400,
+   404
+  ],
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://archive.org/details/@{}",
+  "urlProbe": "https://archive.org/services/search/beta/page_production/?page_type=account_details&page_target=@{}&hits_per_page=1"
+ },
+ "Arduino Forum": {
+  "errorType": "status_code",
+  "url": "https://forum.arduino.cc/u/{}/summary"
+ },
+ "Asciinema": {
+  "errorType": "status_code",
+  "url": "https://asciinema.org/~{}"
+ },
+ "Ask Fedora": {
+  "errorType": "status_code",
+  "url": "https://ask.fedoraproject.org/u/{}"
+ },
+ "Atcoder": {
+  "errorType": "status_code",
+  "url": "https://atcoder.jp/users/{}"
+ },
+ "Bear Blog": {
+  "errorType": "status_code",
+  "url": "https://{}.bearblog.dev/"
+ },
+ "Cara": {
+  "errorType": "status_code",
+  "url": "https://cara.app/{}"
+ },
+ "crates.io": {
+  "errorType": "status_code",
+  "url": "https://crates.io/users/{}",
+  "urlProbe": "https://crates.io/api/v1/users/{}"
+ },
+ "Designspiration": {
+  "errorType": "status_code",
+  "url": "https://www.designspiration.com/{}/"
+ },
+ "Discourse Meta": {
+  "errorType": "status_code",
+  "url": "https://meta.discourse.org/u/{}/summary"
+ },
+ "gpodder.net": {
+  "errorType": "status_code",
+  "url": "https://gpodder.net/user/{}/"
+ },
+ "Inkitt": {
+  "errorType": "status_code",
+  "url": "https://www.inkitt.com/{}"
+ },
+ "Kattis": {
+  "errorType": "status_code",
+  "url": "https://open.kattis.com/users/{}"
+ },
+ "Micro.blog": {
+  "errorType": "status_code",
+  "url": "https://micro.blog/{}"
+ },
+ "Neocities": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9]+(-+[a-zA-Z0-9]+)*$",
+  "url": "https://neocities.org/site/{}"
+ },
+ "NuGet Gallery": {
+  "errorType": "status_code",
+  "url": "https://www.nuget.org/profiles/{}",
+  "request_method": "GET"
+ },
+ "PowerShell Gallery": {
+  "errorType": "status_code",
+  "url": "https://www.powershellgallery.com/profiles/{}",
+  "request_method": "GET"
+ },
+ "SoFurry": {
+  "errorMsg": "User not found",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://sofurry.com/u/{}"
+ },
+ "Travellerspoint": {
+  "errorType": "status_code",
+  "url": "https://www.travellerspoint.com/users/{}/"
+ },
+ "SweClockers": {
+  "errorType": "status_code",
+  "url": "https://www.sweclockers.com/medlem/{}"
+ },
+ "Vjudge": {
+  "errorType": "status_code",
+  "url": "https://VJudge.net/user/{}"
+ },
+ "Audiojungle": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_]+$",
+  "url": "https://audiojungle.net/user/{}"
+ },
+ "Author.Today": {
+  "errorType": "status_code",
+  "url": "https://author.today/u/{}"
+ },
+ "Autofrage": {
+  "errorType": "status_code",
+  "url": "https://www.autofrage.net/nutzer/{}"
+ },
+ "Avizo": {
+  "errorType": "response_url",
+  "url": "https://www.avizo.cz/{}/"
+ },
+ "AWS Skills Profile": {
+  "errorType": "message",
+  "errorMsg": "shareProfileAccepted\":false",
+  "url": "https://skillsprofile.skillbuilder.aws/user/{}/"
+ },
+ "BOOTH": {
+  "errorType": "response_url",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.booth.pm/"
+ },
+ "Bale": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_]+$",
+  "url": "https://ble.ir/{}"
+ },
+ "Bandcamp": {
+  "errorType": "status_code",
+  "url": "https://www.bandcamp.com/{}"
+ },
+ "Bazar.cz": {
+  "errorType": "response_url",
+  "url": "https://www.bazar.cz/{}/"
+ },
+ "Behance": {
+  "errorType": "status_code",
+  "url": "https://www.behance.net/{}"
+ },
+ "Bezuzyteczna": {
+  "errorType": "status_code",
+  "url": "https://bezuzyteczna.pl/uzytkownicy/{}"
+ },
+ "BiggerPockets": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.biggerpockets.com/users/{}"
+ },
+ "Bio.link": {
+  "errorType": "status_code",
+  "url": "https://bio.link/{}"
+ },
+ "BioHacking": {
+  "errorType": "status_code",
+  "url": "https://forum.dangerousthings.com/u/{}"
+ },
+ "Bionluk": {
+  "errorType": "message",
+  "errorMsg": "Yetenekli Freelancer Platformu | Bionluk",
+  "url": "https://bionluk.com/{}",
+  "headers": {
+   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+  }
+ },
+ "BitBucket": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9-_]{1,30}$",
+  "url": "https://bitbucket.org/{}/"
+ },
+ "Bitwarden Forum": {
+  "errorType": "status_code",
+  "regexCheck": "^(?![.-])[a-zA-Z0-9_.-]{3,20}$",
+  "url": "https://community.bitwarden.com/u/{}/summary"
+ },
+ "Blipfoto": {
+  "errorType": "status_code",
+  "url": "https://www.blipfoto.com/{}"
+ },
+ "Blitz Tactics": {
+  "errorMsg": "That page doesn't exist",
+  "errorType": "message",
+  "url": "https://blitztactics.com/{}"
+ },
+ "Blogger": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://{}.blogspot.com"
+ },
+ "Bluesky": {
+  "errorType": "status_code",
+  "url": "https://bsky.app/profile/{}.bsky.social",
+  "urlProbe": "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}.bsky.social"
+ },
+ "BongaCams": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "url": "https://pt.bongacams.com/profile/{}"
+ },
+ "Bookcrossing": {
+  "errorType": "status_code",
+  "url": "https://www.bookcrossing.com/mybookshelf/{}/"
+ },
+ "Boosty": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_-]+([.][a-zA-Z0-9_-]+)*$",
+  "url": "https://boosty.to/{}"
+ },
+ "BoardGameGeek": {
+  "errorMsg": "\"isValid\":true",
+  "errorType": "message",
+  "regexCheck": "^[A-Za-z][A-Za-z0-9_]{3,19}$",
+  "url": "https://boardgamegeek.com/user/{}",
+  "urlProbe": "https://api.geekdo.com/api/accounts/validate/username?username={}"
+ },
+ "BraveCommunity": {
+  "errorType": "status_code",
+  "url": "https://community.brave.com/u/{}/"
+ },
+ "BreachSta.rs Forum": {
+  "errorMsg": "<title>Error - BreachStars</title>",
+  "errorType": "message",
+  "url": "https://breachsta.rs/profile/{}"
+ },
+ "BugCrowd": {
+  "errorType": "status_code",
+  "url": "https://bugcrowd.com/{}"
+ },
+ "BuyMeACoffee": {
+  "errorType": "status_code",
+  "regexCheck": "[a-zA-Z0-9]{3,15}",
+  "url": "https://buymeacoff.ee/{}",
+  "urlProbe": "https://www.buymeacoffee.com/{}"
+ },
+ "BuzzFeed": {
+  "errorType": "status_code",
+  "url": "https://buzzfeed.com/{}"
+ },
+ "Cfx.re Forum": {
+  "errorType": "status_code",
+  "url": "https://forum.cfx.re/u/{}/summary"
+ },
+ "CGTrader": {
+  "errorType": "status_code",
+  "regexCheck": "^[^.]*?$",
+  "url": "https://www.cgtrader.com/{}"
+ },
+ "CNET": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-z].*$",
+  "url": "https://www.cnet.com/profiles/{}/"
+ },
+ "CSSBattle": {
+  "errorType": "status_code",
+  "url": "https://cssbattle.dev/player/{}"
+ },
+ "CTAN": {
+  "errorType": "status_code",
+  "url": "https://ctan.org/author/{}"
+ },
+ "Caddy Community": {
+  "errorType": "status_code",
+  "url": "https://caddy.community/u/{}/summary"
+ },
+ "Car Talk Community": {
+  "errorType": "status_code",
+  "url": "https://community.cartalk.com/u/{}/summary"
+ },
+ "Carbonmade": {
+  "errorType": "response_url",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.carbonmade.com"
+ },
+ "Carrd": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_-]{3,50}$",
+  "url": "https://{}.carrd.co/"
+ },
+ "Career.habr": {
+  "errorMsg": "<h1>Ошибка 404</h1>",
+  "errorType": "message",
+  "url": "https://career.habr.com/{}"
+ },
+ "CashApp": {
+  "errorType": "status_code",
+  "url": "https://cash.app/${}"
+ },
+ "Championat": {
+  "errorType": "status_code",
+  "url": "https://www.championat.com/user/{}"
+ },
+ "Chaos": {
+  "errorType": "status_code",
+  "url": "https://chaos.social/@{}"
+ },
+ "Chatujme.cz": {
+  "errorMsg": "Tento profil buď už neexistuje",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://profil.chatujme.cz/{}"
+ },
+ "ChaturBate": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "url": "https://chaturbate.com/{}"
+ },
+ "Chess": {
+  "errorMsg": "Username is valid",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9_]{3,25}$",
+  "url": "https://www.chess.com/member/{}",
+  "urlProbe": "https://www.chess.com/callback/user/valid?username={}"
+ },
+ "Choice Community": {
+  "errorType": "status_code",
+  "url": "https://choice.community/u/{}/summary"
+ },
+ "Clapper": {
+  "errorType": "status_code",
+  "url": "https://clapperapp.com/{}"
+ },
+ "CloudflareCommunity": {
+  "errorType": "status_code",
+  "url": "https://community.cloudflare.com/u/{}"
+ },
+ "Clozemaster": {
+  "errorMsg": "Oh no! Player not found.",
+  "errorType": "message",
+  "url": "https://www.clozemaster.com/players/{}"
+ },
+ "Clubhouse": {
+  "errorType": "status_code",
+  "url": "https://www.clubhouse.com/@{}"
+ },
+ "Code Snippet Wiki": {
+  "errorMsg": [
+   "\"missing\":\"\"",
+   "\"invalid\":\"\""
+  ],
+  "errorType": "message",
+  "regexCheck": "^(?![_\\s])(?!.*[_\\s]$)[^#<>\\[\\]|{}/@:%&?=+]{1,85}$",
+  "url": "https://codesnippets.fandom.com/wiki/User:{}",
+  "urlProbe": "https://codesnippets.fandom.com/api.php?action=query&list=users&format=json&ususers={}"
+ },
+ "Codeberg": {
+  "errorType": "status_code",
+  "url": "https://codeberg.org/{}"
+ },
+ "Codecademy": {
+  "errorMsg": "This profile could not be found",
+  "errorType": "message",
+  "url": "https://www.codecademy.com/profiles/{}"
+ },
+ "Codechef": {
+  "errorType": "response_url",
+  "url": "https://www.codechef.com/users/{}"
+ },
+ "Codeforces": {
+  "errorType": "status_code",
+  "url": "https://codeforces.com/profile/{}",
+  "urlProbe": "https://codeforces.com/api/user.info?handles={}"
+ },
+ "Codementor": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "regexCheck": "^[a-zA-Z0-9_.-]+$",
+  "url": "https://www.codementor.io/@{}"
+ },
+ "Codepen": {
+  "errorType": "status_code",
+  "url": "https://codepen.io/{}"
+ },
+ "Coderwall": {
+  "errorType": "status_code",
+  "url": "https://coderwall.com/{}"
+ },
+ "CodeSandbox": {
+  "errorType": "message",
+  "errorMsg": "Could not find user with username",
+  "regexCheck": "^[a-zA-Z0-9_-]{3,30}$",
+  "url": "https://codesandbox.io/u/{}",
+  "urlProbe": "https://codesandbox.io/api/v1/users/{}"
+ },
+ "Codewars": {
+  "errorType": "status_code",
+  "url": "https://www.codewars.com/users/{}"
+ },
+ "Codolio": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://codolio.com/profile/{}",
+  "urlProbe": "https://api.codolio.com/profile?userKey={}",
+  "regexCheck": "^[a-zA-Z0-9_-]{3,30}$"
+ },
+ "Contently": {
+  "errorType": "response_url",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://{}.contently.com/"
+ },
+ "Coroflot": {
+  "errorType": "status_code",
+  "url": "https://www.coroflot.com/{}"
+ },
+ "Cplusplus": {
+  "errorType": "message",
+  "errorMsg": "<title>404 Page Not Found</title>",
+  "url": "https://cplusplus.com/user/{}"
+ },
+ "Cracked": {
+  "errorType": "response_url",
+  "url": "https://www.cracked.com/members/{}/"
+ },
+ "Cracked Forum": {
+  "errorType": "status_code",
+  "url": "https://cracked.ax/{}"
+ },
+ "Credly": {
+  "errorType": "status_code",
+  "url": "https://www.credly.com/users/{}"
+ },
+ "Crevado": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.crevado.com"
+ },
+ "Crowdin": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9._-]{2,255}$",
+  "url": "https://crowdin.com/profile/{}"
+ },
+ "CryptoHack": {
+  "errorType": "response_url",
+  "url": "https://cryptohack.org/user/{}/"
+ },
+ "Cryptomator Forum": {
+  "errorType": "status_code",
+  "url": "https://community.cryptomator.org/u/{}"
+ },
+ "Cults3D": {
+  "errorMsg": "Oh dear, this page is not working!",
+  "errorType": "message",
+  "url": "https://cults3d.com/en/users/{}/creations"
+ },
+ "CyberDefenders": {
+  "errorType": "status_code",
+  "regexCheck": "^[^\\/:*?\"<>|@]{3,50}$",
+  "request_method": "GET",
+  "url": "https://cyberdefenders.org/p/{}"
+ },
+ "DEV Community": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://dev.to/{}"
+ },
+ "DMOJ": {
+  "errorMsg": "No such user",
+  "errorType": "message",
+  "url": "https://dmoj.ca/user/{}"
+ },
+ "DailyMotion": {
+  "errorType": "status_code",
+  "url": "https://www.dailymotion.com/{}"
+ },
+ "Daum": {
+  "errorType": "response_url",
+  "regexCheck": "^[a-zA-Z0-9]+$",
+  "url": "https://cafe.daum.net/{}"
+ },
+ "dcinside": {
+  "errorType": "status_code",
+  "url": "https://gallog.dcinside.com/{}"
+ },
+ "Dealabs": {
+  "errorMsg": "La page que vous essayez",
+  "errorType": "message",
+  "regexCheck": "[a-z0-9]{4,16}",
+  "url": "https://www.dealabs.com/profile/{}"
+ },
+ "DeviantArt": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://www.deviantart.com/{}"
+ },
+ "DigitalSpy": {
+  "errorMsg": "The page you were looking for could not be found.",
+  "errorType": "message",
+  "url": "https://forums.digitalspy.com/profile/{}",
+  "regexCheck": "^\\w{3,20}$"
+ },
+ "Discogs": {
+  "errorType": "status_code",
+  "url": "https://www.discogs.com/user/{}"
+ },
+ "Discord": {
+  "errorType": "message",
+  "url": "https://discord.com",
+  "urlProbe": "https://discord.com/api/v9/unique-username/username-attempt-unauthed",
+  "errorMsg": [
+   "{\"taken\":false}",
+   "The resource is being rate limited"
+  ],
+  "request_method": "POST",
+  "request_payload": {
+   "username": "{}"
+  },
+  "headers": {
+   "Content-Type": "application/json"
+  }
+ },
+ "Discord.bio": {
+  "errorType": "status_code",
+  "url": "https://discords.com/api-v2/bio/details/{}"
+ },
+ "Discuit": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://discuit.org/@{}",
+  "urlProbe": "https://discuit.org/api/users/{}"
+ },
+ "Discuss.Elastic.co": {
+  "errorType": "status_code",
+  "url": "https://discuss.elastic.co/u/{}"
+ },
+ "Diskusjon.no": {
+  "errorMsg": "{\"result\":\"ok\"}",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9_.-]{3,40}$",
+  "urlProbe": "https://www.diskusjon.no/?app=core&module=system&controller=ajax&do=usernameExists&input={}",
+  "url": "https://www.diskusjon.no"
+ },
+ "Disquiet": {
+  "errorType": "status_code",
+  "url": "https://disquiet.io/@{}"
+ },
+ "Disqus": {
+  "errorType": "status_code",
+  "url": "https://disqus.com/{}"
+ },
+ "Docker Hub": {
+  "errorType": "status_code",
+  "url": "https://hub.docker.com/u/{}/",
+  "urlProbe": "https://hub.docker.com/v2/users/{}/"
+ },
+ "DonationAlerts": {
+  "errorType": "status_code",
+  "url": "https://www.donationalerts.com/r/{}"
+ },
+ "Douban": {
+  "errorType": "status_code",
+  "url": "https://www.douban.com/people/{}/"
+ },
+ "Dribbble": {
+  "errorMsg": "Whoops, that page is gone.",
+  "errorType": [
+   "message",
+   "status_code"
+  ],
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://dribbble.com/{}"
+ },
+ "Duolingo": {
+  "errorMsg": "{\"users\":[]}",
+  "errorType": "message",
+  "url": "https://www.duolingo.com/profile/{}",
+  "urlProbe": "https://www.duolingo.com/2017-06-30/users?username={}"
+ },
+ "Dzen": {
+  "errorType": "status_code",
+  "url": "https://dzen.ru/{}"
+ },
+ "Eintracht Frankfurt Forum": {
+  "errorCode": 500,
+  "errorType": "status_code",
+  "regexCheck": "^[^.]*?$",
+  "url": "https://community.eintracht.de/fans/{}"
+ },
+ "Eitaa": {
+  "errorMsg": "<title>ایتا - Contact @",
+  "errorType": [
+   "message",
+   "status_code"
+  ],
+  "regexCheck": "(?i)^(?!faq$)[a-z0-9_]+$",
+  "url": "https://eitaa.com/{}"
+ },
+ "Empretienda AR": {
+  "__comment__": "Note that Error Connecting responses may be indicative of unclaimed handles",
+  "errorType": "status_code",
+  "url": "https://{}.empretienda.com.ar"
+ },
+ "Envato Forum": {
+  "errorType": "status_code",
+  "url": "https://forums.envato.com/u/{}"
+ },
+ "Erome": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "url": "https://www.erome.com/{}"
+ },
+ "Exposure": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9-]{1,63}$",
+  "url": "https://{}.exposure.co/"
+ },
+ "exophase": {
+  "errorType": "status_code",
+  "url": "https://www.exophase.com/user/{}/"
+ },
+ "EyeEm": {
+  "errorType": "status_code",
+  "url": "https://www.eyeem.com/u/{}"
+ },
+ "Fameswap": {
+  "errorType": "status_code",
+  "url": "https://fameswap.com/user/{}"
+ },
+ "Fandom": {
+  "errorMsg": [
+   "\"missing\":\"\"",
+   "\"invalid\":\"\""
+  ],
+  "errorType": "message",
+  "regexCheck": "^(?![_\\s])(?!.*[_\\s]$)[^#<>\\[\\]|{}/@:%&?=+]{1,85}$",
+  "url": "https://community.fandom.com/wiki/User:{}",
+  "urlProbe": "https://community.fandom.com/api.php?action=query&list=users&format=json&ususers={}"
+ },
+ "Fanpop": {
+  "errorType": "response_url",
+  "url": "https://www.fanpop.com/fans/{}"
+ },
+ "Filmow": {
+  "errorType": "status_code",
+  "url": "https://filmow.com/usuario/{}"
+ },
+ "Finanzfrage": {
+  "errorType": "status_code",
+  "url": "https://www.finanzfrage.net/nutzer/{}"
+ },
+ "Flickr": {
+  "errorType": "status_code",
+  "url": "https://www.flickr.com/people/{}"
+ },
+ "Flightradar24": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_]{3,20}$",
+  "url": "https://my.flightradar24.com/{}"
+ },
+ "Flipboard": {
+  "errorType": "status_code",
+  "regexCheck": "^([a-zA-Z0-9_]){1,15}$",
+  "url": "https://flipboard.com/@{}"
+ },
+ "Football": {
+  "errorMsg": "Пользователь с таким именем не найден",
+  "errorType": "message",
+  "url": "https://www.rusfootball.info/user/{}/"
+ },
+ "FortniteTracker": {
+  "errorType": "status_code",
+  "url": "https://fortnitetracker.com/profile/all/{}"
+ },
+ "Forum Ophilia": {
+  "errorMsg": "that user does not exist",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://www.forumophilia.com/profile.php?mode=viewprofile&u={}"
+ },
+ "Fosstodon": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_]{1,30}$",
+  "url": "https://fosstodon.org/@{}"
+ },
+ "Framapiaf": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_]{1,30}$",
+  "url": "https://framapiaf.org/@{}"
+ },
+ "Freelancer": {
+  "errorMsg": "\"users\":{}",
+  "errorType": "message",
+  "url": "https://www.freelancer.com/u/{}",
+  "urlProbe": "https://www.freelancer.com/api/users/0.1/users?usernames%5B%5D={}&compact=true"
+ },
+ "Frontend Mentor": {
+  "errorType": "status_code",
+  "url": "https://www.frontendmentor.io/profile/{}"
+ },
+ "Freesound": {
+  "errorType": "status_code",
+  "url": "https://freesound.org/people/{}/"
+ },
+ "GNOME VCS": {
+  "errorMsg": "<title>Sign in",
+  "errorType": "message",
+  "regexCheck": "^(?!-)[a-zA-Z0-9_.-]{2,255}(?<!\\.)$",
+  "url": "https://gitlab.gnome.org/{}"
+ },
+ "Gamespot": {
+  "errorType": "status_code",
+  "url": "https://www.gamespot.com/profile/{}/"
+ },
+ "GameFAQs": {
+  "errorType": "status_code",
+  "url": "https://gamefaqs.gamespot.com/community/{}"
+ },
+ "GeeksforGeeks": {
+  "errorMsg": "<title>undefined   | GeeksforGeeks Profile</title>",
+  "errorType": "message",
+  "url": "https://auth.geeksforgeeks.org/user/{}"
+ },
+ "Genius (Artists)": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9]{5,50}$",
+  "url": "https://genius.com/artists/{}"
+ },
+ "Genius (Users)": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9]*?$",
+  "url": "https://genius.com/{}"
+ },
+ "Gesundheitsfrage": {
+  "errorType": "status_code",
+  "url": "https://www.gesundheitsfrage.net/nutzer/{}"
+ },
+ "GetMyUni": {
+  "errorType": "status_code",
+  "url": "https://www.getmyuni.com/user/{}"
+ },
+ "Giant Bomb": {
+  "errorType": "status_code",
+  "url": "https://www.giantbomb.com/profile/{}/"
+ },
+ "Giphy": {
+  "errorMsg": "<title> GIFs - Find &amp; Share on GIPHY</title>",
+  "errorType": [
+   "message",
+   "status_code"
+  ],
+  "url": "https://giphy.com/{}"
+ },
+ "GitBook": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.gitbook.io/"
+ },
+ "GitHub": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$",
+  "url": "https://www.github.com/{}"
+ },
+ "Warframe Market": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://warframe.market/profile/{}",
+  "urlProbe": "https://api.warframe.market/v2/user/{}"
+ },
+ "GitLab": {
+  "errorMsg": "[]",
+  "errorType": "message",
+  "url": "https://gitlab.com/{}",
+  "urlProbe": "https://gitlab.com/api/v4/users?username={}"
+ },
+ "Gitea": {
+  "errorType": "status_code",
+  "url": "https://gitea.com/{}"
+ },
+ "Gitee": {
+  "errorType": "status_code",
+  "url": "https://gitee.com/{}"
+ },
+ "GOG": {
+  "errorType": "status_code",
+  "url": "https://www.gog.com/u/{}"
+ },
+ "GoodGame": {
+  "errorType": "status_code",
+  "url": "https://goodgame.ru/channel/{}/"
+ },
+ "GoodReads": {
+  "errorType": "status_code",
+  "url": "https://www.goodreads.com/{}"
+ },
+ "Google Play": {
+  "errorMsg": "the requested URL was not found on this server",
+  "errorType": "message",
+  "url": "https://play.google.com/store/apps/developer?id={}"
+ },
+ "Gradle": {
+  "errorType": "status_code",
+  "regexCheck": "^(?!-)[a-zA-Z0-9-]{3,}(?<!-)$",
+  "url": "https://plugins.gradle.org/u/{}"
+ },
+ "Grailed": {
+  "errorType": "response_url",
+  "url": "https://www.grailed.com/{}"
+ },
+ "Gravatar": {
+  "errorType": "status_code",
+  "regexCheck": "^((?!\\.).)*$",
+  "url": "https://en.gravatar.com/{}"
+ },
+ "Gumroad": {
+  "errorMsg": "Page not found (404) - Gumroad",
+  "errorType": "message",
+  "regexCheck": "^[^.]*?$",
+  "url": "https://www.gumroad.com/{}"
+ },
+ "Gutefrage": {
+  "errorType": "status_code",
+  "url": "https://www.gutefrage.net/nutzer/{}"
+ },
+ "HackTheBox": {
+  "errorType": "status_code",
+  "url": "https://forum.hackthebox.com/u/{}"
+ },
+ "HackThisSite": {
+  "errorMsg": "Error!",
+  "errorType": [
+   "message",
+   "status_code"
+  ],
+  "url": "https://hackthissite.org/user/view/{}"
+ },
+ "Hackaday": {
+  "errorType": "status_code",
+  "url": "https://hackaday.io/{}"
+ },
+ "HackenProof (Hackers)": {
+  "errorMsg": "Page not found",
+  "errorType": "message",
+  "regexCheck": "^[\\w-]{,34}$",
+  "url": "https://hackenproof.com/hackers/{}"
+ },
+ "HackerEarth": {
+  "errorType": "status_code",
+  "url": "https://hackerearth.com/@{}"
+ },
+ "HackerNews": {
+  "errorMsg": "null",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9_-]+$",
+  "url": "https://news.ycombinator.com/user?id={}",
+  "urlProbe": "https://hacker-news.firebaseio.com/v0/user/{}/created.json"
+ },
+ "HackerOne": {
+  "errorMsg": "Page not found",
+  "errorType": "message",
+  "url": "https://hackerone.com/{}"
+ },
+ "HackerRank": {
+  "errorMsg": "Something went wrong",
+  "errorType": "message",
+  "regexCheck": "^[^.]*?$",
+  "url": "https://hackerrank.com/{}"
+ },
+ "HackerSploit": {
+  "errorType": "status_code",
+  "url": "https://forum.hackersploit.org/u/{}"
+ },
+ "HackMD": {
+  "errorType": "status_code",
+  "url": "https://hackmd.io/@{}"
+ },
+ "Harvard Scholar": {
+  "errorType": "status_code",
+  "url": "https://scholar.harvard.edu/{}"
+ },
+ "Hashnode": {
+  "errorMsg": "User not found",
+  "errorType": "message",
+  "url": "https://hashnode.com/@{}"
+ },
+ "Heavy-R": {
+  "errorMsg": "Channel not found",
+  "errorType": [
+   "message",
+   "status_code"
+  ],
+  "isNSFW": true,
+  "url": "https://www.heavy-r.com/user/{}"
+ },
+ "Hive Blog": {
+  "errorMsg": [
+   "\"error\":",
+   "\"result\":null"
+  ],
+  "errorType": "message",
+  "request_method": "POST",
+  "request_payload": {
+   "jsonrpc": "2.0",
+   "method": "bridge.get_profile",
+   "params": {
+    "account": "{}"
+   },
+   "id": 1
+  },
+  "url": "https://hive.blog/@{}",
+  "urlProbe": "https://api.hive.blog"
+ },
+ "Holopin": {
+  "errorMsg": "true",
+  "errorType": "message",
+  "request_method": "POST",
+  "request_payload": {
+   "username": "{}"
+  },
+  "url": "https://holopin.io/@{}",
+  "urlProbe": "https://www.holopin.io/api/auth/username"
+ },
+ "Houzz": {
+  "__comment__": "GET (not HEAD) so the bot challenge page served with HTTP 200 is detected as WAF instead of a false positive (#3224)",
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://houzz.com/user/{}"
+ },
+ "HubPages": {
+  "errorType": "status_code",
+  "url": "https://hubpages.com/@{}"
+ },
+ "HudsonRock": {
+  "errorMsg": "This username is not associated",
+  "errorType": "message",
+  "url": "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-username?username={}"
+ },
+ "Hugging Face": {
+  "errorType": "status_code",
+  "url": "https://huggingface.co/{}"
+ },
+ "IFTTT": {
+  "errorType": "status_code",
+  "regexCheck": "^[A-Za-z0-9]{3,35}$",
+  "url": "https://www.ifttt.com/p/{}"
+ },
+ "Ifunny": {
+  "errorType": "status_code",
+  "url": "https://ifunny.co/user/{}"
+ },
+ "Icons8 Community": {
+  "errorType": "status_code",
+  "url": "https://community.icons8.com/u/{}/summary"
+ },
+ "Image Fap": {
+  "errorMsg": "Not found",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://www.imagefap.com/profile/{}"
+ },
+ "ImgUp.cz": {
+  "errorType": "status_code",
+  "url": "https://imgup.cz/{}"
+ },
+ "Imgur": {
+  "errorType": "status_code",
+  "url": "https://imgur.com/user/{}",
+  "urlProbe": "https://api.imgur.com/account/v1/accounts/{}?client_id=546c25a59c58ad7"
+ },
+ "imood": {
+  "errorType": "status_code",
+  "url": "https://www.imood.com/users/{}"
+ },
+ "Instagram": {
+  "errorMsg": "<title>Instagram</title>\n",
+  "errorType": "message",
+  "headers": {
+   "User-Agent": "Mozilla/5.0"
+  },
+  "url": "https://www.instagram.com/{}/"
+ },
+ "Instapaper": {
+  "errorMsg": "<title>Instapaper</title>",
+  "errorType": "message",
+  "request_method": "GET",
+  "url": "https://www.instapaper.com/p/{}",
+  "urlProbe": "https://www.instapaper.com/data/profile/{}?page=1"
+ },
+ "Instructables": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.instructables.com/member/{}",
+  "urlProbe": "https://www.instructables.com/json-api/showAuthorExists?screenName={}"
+ },
+ "Intigriti": {
+  "errorType": "status_code",
+  "regexCheck": "[a-z0-9_]{1,25}",
+  "request_method": "GET",
+  "url": "https://app.intigriti.com/profile/{}",
+  "urlProbe": "https://api.intigriti.com/user/public/profile/{}"
+ },
+ "Ionic Forum": {
+  "errorType": "status_code",
+  "url": "https://forum.ionicframework.com/u/{}"
+ },
+ "Issuu": {
+  "errorType": "status_code",
+  "url": "https://issuu.com/{}"
+ },
+ "Itch.io": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.itch.io/"
+ },
+ "Itemfix": {
+  "errorMsg": "<title>ItemFix - Channel: </title>",
+  "errorType": "message",
+  "url": "https://www.itemfix.com/c/{}"
+ },
+ "Jellyfin Weblate": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9@._-]{1,150}$",
+  "url": "https://translate.jellyfin.org/user/{}/"
+ },
+ "Jimdo": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.jimdosite.com"
+ },
+ "Joplin Forum": {
+  "errorType": "status_code",
+  "url": "https://discourse.joplinapp.org/u/{}"
+ },
+ "Jupyter Community Forum": {
+  "errorMsg": "Oops! That page doesn’t exist or is private.",
+  "errorType": "message",
+  "url": "https://discourse.jupyter.org/u/{}/summary"
+ },
+ "Kaggle": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.kaggle.com/{}"
+ },
+ "kaskus": {
+  "errorType": "status_code",
+  "url": "https://www.kaskus.co.id/@{}",
+  "urlProbe": "https://www.kaskus.co.id/api/users?username={}",
+  "request_method": "GET"
+ },
+ "Keybase": {
+  "errorType": "status_code",
+  "url": "https://keybase.io/{}"
+ },
+ "Kick": {
+  "__comment__": "Cloudflare. Only viable when proxied.",
+  "errorType": "status_code",
+  "url": "https://kick.com/{}",
+  "urlProbe": "https://kick.com/api/v2/channels/{}"
+ },
+ "Kik": {
+  "errorMsg": "The page you requested was not found",
+  "errorType": "message",
+  "url": "https://kik.me/{}",
+  "urlProbe": "https://ws2.kik.com/user/{}"
+ },
+ "Kongregate": {
+  "errorMsg": "User not found",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://www.kongregate.com/accounts/{}",
+  "urlProbe": "https://api.kongregate.com/api/user_info.json?username={}"
+ },
+ "Kvinneguiden": {
+  "errorMsg": "{\"result\":\"ok\"}",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9_.-]{3,18}$",
+  "urlProbe": "https://forum.kvinneguiden.no/?app=core&module=system&controller=ajax&do=usernameExists&input={}",
+  "url": "https://forum.kvinneguiden.no"
+ },
+ "LOR": {
+  "errorType": "status_code",
+  "url": "https://www.linux.org.ru/people/{}/profile"
+ },
+ "Laracast": {
+  "errorType": "status_code",
+  "url": "https://laracasts.com/@{}",
+  "regexCheck": "^[a-zA-Z0-9_-]{3,}$"
+ },
+ "Launchpad": {
+  "errorType": "status_code",
+  "url": "https://launchpad.net/~{}"
+ },
+ "LeetCode": {
+  "errorMsg": [
+   "That user does not exist.",
+   "\"matchedUser\":null"
+  ],
+  "errorType": "message",
+  "headers": {
+   "Referer": "https://leetcode.com/"
+  },
+  "request_method": "POST",
+  "request_payload": {
+   "query": "query($username:String!){matchedUser(username:$username){username}}",
+   "variables": {
+    "username": "{}"
+   }
+  },
+  "url": "https://leetcode.com/u/{}/",
+  "urlProbe": "https://leetcode.com/graphql"
+ },
+ "LemmyWorld": {
+  "errorType": "message",
+  "errorMsg": "<h1>Error!</h1>",
+  "url": "https://lemmy.world/u/{}"
+ },
+ "LessWrong": {
+  "url": "https://www.lesswrong.com/users/{}",
+  "errorType": "response_url"
+ },
+ "Letterboxd": {
+  "errorMsg": "Sorry, we can’t find the page you’ve requested.",
+  "errorType": "message",
+  "url": "https://letterboxd.com/{}"
+ },
+ "LibraryThing": {
+  "errorMsg": "<p>Error: This user doesn't exist</p>",
+  "errorType": "message",
+  "headers": {
+   "Cookie": "LTAnonSessionID=3159599315; LTUnifiedCookie=%7B%22areyouhuman%22%3A1%7D; "
+  },
+  "url": "https://www.librarything.com/profile/{}"
+ },
+ "Lichess": {
+  "errorType": "status_code",
+  "url": "https://lichess.org/@/{}",
+  "urlProbe": "https://lichess.org/api/user/{}"
+ },
+ "LinkedIn": {
+  "errorType": "status_code",
+  "headers": {
+   "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+   "Accept-Language": "en-US,en;q=0.9",
+   "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
+  },
+  "regexCheck": "^[a-zA-Z0-9]{3,100}$",
+  "request_method": "GET",
+  "url": "https://linkedin.com/in/{}"
+ },
+ "Linktree": {
+  "errorMsg": "\"statusCode\":404",
+  "errorType": "message",
+  "regexCheck": "^[\\w\\.]{2,30}$",
+  "url": "https://linktr.ee/{}"
+ },
+ "LinuxFR.org": {
+  "errorType": "status_code",
+  "url": "https://linuxfr.org/users/{}"
+ },
+ "Listed": {
+  "errorType": "response_url",
+  "url": "https://listed.to/@{}"
+ },
+ "LiveJournal": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://{}.livejournal.com"
+ },
+ "Lobsters": {
+  "errorType": "status_code",
+  "regexCheck": "[A-Za-z0-9][A-Za-z0-9_-]{0,24}",
+  "url": "https://lobste.rs/u/{}"
+ },
+ "Loop": {
+  "errorType": "status_code",
+  "url": "https://loopapp.me/profile/{}"
+ },
+ "LottieFiles": {
+  "errorType": "status_code",
+  "url": "https://lottiefiles.com/{}"
+ },
+ "LushStories": {
+  "errorType": "response_url",
+  "isNSFW": true,
+  "url": "https://www.lushstories.com/profile/{}"
+ },
+ "MMORPG Forum": {
+  "errorType": "status_code",
+  "url": "https://forums.mmorpg.com/profile/{}"
+ },
+ "Mamot": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_]{1,30}$",
+  "url": "https://mamot.fr/@{}"
+ },
+ "Medium": {
+  "errorMsg": "<body",
+  "errorType": "message",
+  "url": "https://medium.com/@{}",
+  "urlProbe": "https://medium.com/feed/@{}"
+ },
+ "Memrise": {
+  "errorType": "status_code",
+  "url": "https://community-courses.memrise.com/user/{}/"
+ },
+ "Minecraft": {
+  "errorMsg": "Couldn't find any profile with name",
+  "errorType": "message",
+  "regexCheck": "^.{1,25}$",
+  "url": "https://api.mojang.com/users/profiles/minecraft/{}"
+ },
+ "MixCloud": {
+  "errorType": "status_code",
+  "url": "https://www.mixcloud.com/{}/",
+  "urlProbe": "https://api.mixcloud.com/{}/"
+ },
+ "Modrinth": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://modrinth.com/user/{}",
+  "urlProbe": "https://api.modrinth.com/v2/user/{}"
+ },
+ "Monkeytype": {
+  "errorType": "status_code",
+  "url": "https://monkeytype.com/profile/{}",
+  "urlProbe": "https://api.monkeytype.com/users/{}/profile"
+ },
+ "Motherless": {
+  "errorMsg": "no longer a member",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://motherless.com/m/{}"
+ },
+ "Motorradfrage": {
+  "errorType": "status_code",
+  "url": "https://www.motorradfrage.net/nutzer/{}"
+ },
+ "MuseScore": {
+  "errorType": "status_code",
+  "url": "https://musescore.com/{}",
+  "request_method": "GET"
+ },
+ "MyAnimeList": {
+  "errorType": "status_code",
+  "url": "https://myanimelist.net/profile/{}"
+ },
+ "MyMiniFactory": {
+  "errorType": "status_code",
+  "url": "https://www.myminifactory.com/users/{}"
+ },
+ "Mydramalist": {
+  "errorMsg": "The requested page was not found",
+  "errorType": "message",
+  "url": "https://www.mydramalist.com/profile/{}"
+ },
+ "Myspace": {
+  "errorType": "status_code",
+  "url": "https://myspace.com/{}"
+ },
+ "NICommunityForum": {
+  "errorMsg": "The page you were looking for could not be found.",
+  "errorType": "message",
+  "url": "https://community.native-instruments.com/profile/{}"
+ },
+ "namuwiki": {
+  "__comment__": "This is a Korean site and it's expected to return false negatives in certain other regions.",
+  "errorType": "status_code",
+  "url": "https://namu.wiki/w/%EC%82%AC%EC%9A%A9%EC%9E%90:{}"
+ },
+ "NationStates Nation": {
+  "errorMsg": "Was this your nation? It may have ceased to exist due to inactivity, but can rise again!",
+  "errorType": "message",
+  "url": "https://nationstates.net/nation={}"
+ },
+ "NationStates Region": {
+  "errorMsg": "does not exist.",
+  "errorType": "message",
+  "url": "https://nationstates.net/region={}"
+ },
+ "Naver": {
+  "errorType": "status_code",
+  "url": "https://blog.naver.com/{}"
+ },
+ "Needrom": {
+  "errorType": "status_code",
+  "url": "https://www.needrom.com/author/{}/"
+ },
+ "Newgrounds": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://{}.newgrounds.com"
+ },
+ "Nextcloud Forum": {
+  "errorType": "status_code",
+  "regexCheck": "^(?![.-])[a-zA-Z0-9_.-]{3,20}$",
+  "url": "https://help.nextcloud.com/u/{}/summary"
+ },
+ "Nightbot": {
+  "errorType": "status_code",
+  "url": "https://nightbot.tv/t/{}/commands",
+  "urlProbe": "https://api.nightbot.tv/1/channels/t/{}"
+ },
+ "Ninja Kiwi": {
+  "errorType": "response_url",
+  "url": "https://ninjakiwi.com/profile/{}"
+ },
+ "NintendoLife": {
+  "errorType": "status_code",
+  "url": "https://www.nintendolife.com/users/{}"
+ },
+ "NitroType": {
+  "errorMsg": "<title>Nitro Type | Competitive Typing Game | Race Your Friends</title>",
+  "errorType": "message",
+  "url": "https://www.nitrotype.com/racer/{}"
+ },
+ "NotABug.org": {
+  "errorType": "status_code",
+  "url": "https://notabug.org/{}",
+  "urlProbe": "https://notabug.org/{}/followers"
+ },
+ "Notefolio": {
+  "errorMsg": "<title>노트폴리오</title>",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9_.-]{1,20}$",
+  "url": "https://notefolio.net/{}"
+ },
+ "Nothing Community": {
+  "errorType": "status_code",
+  "url": "https://nothing.community/u/{}"
+ },
+ "Nyaa.si": {
+  "errorType": "status_code",
+  "url": "https://nyaa.si/user/{}"
+ },
+ "ObservableHQ": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://observablehq.com/@{}",
+  "urlProbe": "https://api.observablehq.com/user/@{}"
+ },
+ "Open Collective": {
+  "errorType": "status_code",
+  "url": "https://opencollective.com/{}"
+ },
+ "OpenGameArt": {
+  "errorType": "status_code",
+  "url": "https://opengameart.org/users/{}"
+ },
+ "OpenStreetMap": {
+  "errorType": "status_code",
+  "regexCheck": "^[^.]*?$",
+  "url": "https://www.openstreetmap.org/user/{}"
+ },
+ "Odysee": {
+  "errorMsg": [
+   "NOT_FOUND",
+   "is not a valid url",
+   "\"code\": -32"
+  ],
+  "errorType": "message",
+  "request_method": "POST",
+  "request_payload": {
+   "jsonrpc": "2.0",
+   "method": "resolve",
+   "params": {
+    "urls": [
+     "@{}"
+    ]
+   }
+  },
+  "url": "https://odysee.com/@{}",
+  "urlProbe": "https://api.na-backend.odysee.com/api/v1/proxy"
+ },
+ "OK": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://ok.ru/{}"
+ },
+ "Opensource": {
+  "errorType": "status_code",
+  "url": "https://opensource.com/users/{}"
+ },
+ "OurDJTalk": {
+  "errorMsg": "The specified member cannot be found",
+  "errorType": "message",
+  "url": "https://ourdjtalk.com/members?username={}"
+ },
+ "Outgress": {
+  "errorMsg": "Outgress - Error",
+  "errorType": "message",
+  "url": "https://outgress.com/agents/{}"
+ },
+ "PSNProfiles.com": {
+  "errorType": "response_url",
+  "url": "https://psnprofiles.com/{}"
+ },
+ "Packagist": {
+  "errorType": "response_url",
+  "url": "https://packagist.org/packages/{}/"
+ },
+ "Pastebin": {
+  "errorMsg": "Not Found (#404)",
+  "errorType": "message",
+  "url": "https://pastebin.com/u/{}"
+ },
+ "Patreon": {
+  "errorType": "status_code",
+  "url": "https://www.patreon.com/{}"
+ },
+ "PentesterLab": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w]{4,30}$",
+  "url": "https://pentesterlab.com/profile/{}"
+ },
+ "HotUKdeals": {
+  "errorType": "status_code",
+  "url": "https://www.hotukdeals.com/profile/{}",
+  "request_method": "GET"
+ },
+ "Mydealz": {
+  "errorType": "status_code",
+  "url": "https://www.mydealz.de/profile/{}",
+  "request_method": "GET"
+ },
+ "Chollometro": {
+  "errorType": "status_code",
+  "url": "https://www.chollometro.com/profile/{}",
+  "request_method": "GET"
+ },
+ "PepperNL": {
+  "errorType": "status_code",
+  "url": "https://nl.pepper.com/profile/{}",
+  "request_method": "GET"
+ },
+ "PepperPL": {
+  "errorType": "status_code",
+  "url": "https://www.pepper.pl/profile/{}",
+  "request_method": "GET"
+ },
+ "Preisjaeger": {
+  "errorType": "status_code",
+  "url": "https://www.preisjaeger.at/profile/{}",
+  "request_method": "GET"
+ },
+ "Pepperdeals": {
+  "errorType": "status_code",
+  "url": "https://www.pepperdeals.se/profile/{}",
+  "request_method": "GET"
+ },
+ "PepperealsUS": {
+  "errorType": "status_code",
+  "url": "https://www.pepperdeals.com/profile/{}",
+  "request_method": "GET"
+ },
+ "Promodescuentos": {
+  "errorType": "status_code",
+  "url": "https://www.promodescuentos.com/profile/{}",
+  "request_method": "GET"
+ },
+ "Pinkbike": {
+  "errorType": "status_code",
+  "regexCheck": "^[^.]*?$",
+  "url": "https://www.pinkbike.com/u/{}/"
+ },
+ "pixelfed.social": {
+  "errorType": "status_code",
+  "url": "https://pixelfed.social/{}/"
+ },
+ "PlayStore": {
+  "errorType": "status_code",
+  "url": "https://play.google.com/store/apps/developer?id={}"
+ },
+ "Playstrategy": {
+  "errorType": "status_code",
+  "url": "https://playstrategy.org/@/{}"
+ },
+ "Plurk": {
+  "errorMsg": "User Not Found!",
+  "errorType": "message",
+  "url": "https://www.plurk.com/{}"
+ },
+ "PocketStars": {
+  "errorMsg": "Join Your Favorite Adult Stars",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://pocketstars.com/{}"
+ },
+ "Pokemon Showdown": {
+  "errorType": "status_code",
+  "url": "https://pokemonshowdown.com/users/{}"
+ },
+ "Polarsteps": {
+  "errorType": "status_code",
+  "url": "https://polarsteps.com/{}",
+  "urlProbe": "https://api.polarsteps.com/users/byusername/{}"
+ },
+ "Polygon": {
+  "errorType": "status_code",
+  "url": "https://www.polygon.com/users/{}"
+ },
+ "Pornhub": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "url": "https://pornhub.com/users/{}"
+ },
+ "Postype": {
+  "errorType": "status_code",
+  "url": "https://www.postype.com/@{}"
+ },
+ "ProductHunt": {
+  "errorType": "status_code",
+  "url": "https://www.producthunt.com/@{}"
+ },
+ "programming.dev": {
+  "errorMsg": "Error!",
+  "errorType": "message",
+  "url": "https://programming.dev/u/{}"
+ },
+ "Pychess": {
+  "errorType": "message",
+  "errorMsg": "404",
+  "url": "https://www.pychess.org/@/{}"
+ },
+ "PromoDJ": {
+  "errorType": "status_code",
+  "url": "https://promodj.com/{}"
+ },
+ "Pronouns.page": {
+  "errorType": "status_code",
+  "url": "https://pronouns.page/@{}"
+ },
+ "Proza.ru": {
+  "errorMsg": "Автор не найден",
+  "errorType": "message",
+  "url": "https://proza.ru/avtor/{}"
+ },
+ "Python.org Discussions": {
+  "errorMsg": "Oops! That page doesn’t exist or is private.",
+  "errorType": "message",
+  "url": "https://discuss.python.org/u/{}/summary"
+ },
+ "Rajce.net": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.rajce.idnes.cz/"
+ },
+ "Rarible": {
+  "errorType": "response_url",
+  "url": "https://rarible.com/marketplace/api/v4/urls/{}"
+ },
+ "Rate Your Music": {
+  "errorType": "status_code",
+  "url": "https://rateyourmusic.com/~{}"
+ },
+ "Rclone Forum": {
+  "errorType": "status_code",
+  "url": "https://forum.rclone.org/u/{}"
+ },
+ "RedTube": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "request_method": "GET",
+  "url": "https://www.redtube.com/user/{}"
+ },
+ "Redbubble": {
+  "errorType": "status_code",
+  "url": "https://www.redbubble.com/people/{}"
+ },
+ "Reddit": {
+  "errorMsg": "Sorry, nobody on Reddit goes by that name.",
+  "errorType": "message",
+  "headers": {
+   "accept-language": "en-US,en;q=0.9"
+  },
+  "url": "https://www.reddit.com/user/{}"
+ },
+ "Realmeye": {
+  "errorMsg": "Sorry, but we either:",
+  "errorType": "message",
+  "url": "https://www.realmeye.com/player/{}"
+ },
+ "Reisefrage": {
+  "errorType": "status_code",
+  "url": "https://www.reisefrage.net/nutzer/{}"
+ },
+ "Replit.com": {
+  "errorType": "status_code",
+  "url": "https://replit.com/@{}"
+ },
+ "Replicate": {
+  "errorType": "status_code",
+  "url": "https://replicate.com/{}"
+ },
+ "ResearchGate": {
+  "errorType": "response_url",
+  "regexCheck": "\\w+_\\w+",
+  "url": "https://www.researchgate.net/profile/{}"
+ },
+ "ReverbNation": {
+  "errorType": "status_code",
+  "url": "https://www.reverbnation.com/{}"
+ },
+ "Roblox": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.roblox.com/user.aspx?username={}"
+ },
+ "RocketTube": {
+  "errorMsg": "OOPS! Houston, we have a problem",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://www.rockettube.com/{}"
+ },
+ "RoyalCams": {
+  "errorType": "status_code",
+  "url": "https://royalcams.com/profile/{}"
+ },
+ "Rubika": {
+  "errorMsg": "class=\"page-section page-error\"",
+  "errorType": [
+   "message",
+   "status_code"
+  ],
+  "regexCheck": "(?i)^(?!(?:about|blog|botapi|contact|contests|download|faq|home|jobs|logo|news|policy|rules)$)[a-z0-9_]+$",
+  "url": "https://rubika.ir/{}"
+ },
+ "Ruby Forums": {
+  "errorMsg": "Oops! That page doesn’t exist or is private.",
+  "errorType": "message",
+  "url": "https://ruby-forum.com/u/{}/summary"
+ },
+ "RubyGems": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]{1,40}",
+  "url": "https://rubygems.org/profiles/{}"
+ },
+ "Rumble": {
+  "errorType": "status_code",
+  "url": "https://rumble.com/user/{}"
+ },
+ "RuneScape": {
+  "errorMsg": "{\"error\":\"NO_PROFILE\",\"loggedIn\":\"false\"}",
+  "errorType": "message",
+  "regexCheck": "^(?! )[\\w -]{1,12}(?<! )$",
+  "url": "https://apps.runescape.com/runemetrics/app/overview/player/{}",
+  "urlProbe": "https://apps.runescape.com/runemetrics/profile/profile?user={}"
+ },
+ "Rutube": {
+  "errorType": "status_code",
+  "url": "https://rutube.ru/u/{}/"
+ },
+ "SWAPD": {
+  "errorType": "status_code",
+  "url": "https://swapd.co/u/{}"
+ },
+ "Sbazar.cz": {
+  "errorType": "status_code",
+  "url": "https://www.sbazar.cz/{}"
+ },
+ "Scratch": {
+  "errorType": "status_code",
+  "url": "https://scratch.mit.edu/users/{}"
+ },
+ "Scribd": {
+  "errorMsg": "Page not found",
+  "errorType": "message",
+  "url": "https://www.scribd.com/{}"
+ },
+ "SEOForum": {
+  "errorType": "status_code",
+  "url": "https://seoforum.com/@{}"
+ },
+ "Shelf": {
+  "errorMsg": "User Not Found",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9]+$",
+  "url": "https://www.shelf.im/{}"
+ },
+ "Shikimori": {
+  "errorType": "status_code",
+  "url": "https://shikimori.io/{}"
+ },
+ "ShitpostBot5000": {
+  "errorType": "status_code",
+  "url": "https://www.shitpostbot.com/user/{}"
+ },
+ "Signal": {
+  "errorMsg": "Oops! That page doesn’t exist or is private.",
+  "errorType": "message",
+  "url": "https://community.signalusers.org/u/{}"
+ },
+ "Sketchfab": {
+  "errorType": "status_code",
+  "url": "https://sketchfab.com/{}"
+ },
+ "Slack": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://{}.slack.com"
+ },
+ "Slant": {
+  "errorType": "status_code",
+  "regexCheck": "^.{2,32}$",
+  "url": "https://www.slant.co/users/{}"
+ },
+ "Slashdot": {
+  "errorMsg": "user you requested does not exist",
+  "errorType": "message",
+  "url": "https://slashdot.org/~{}"
+ },
+ "SlideShare": {
+  "errorType": "message",
+  "errorMsg": "<title data-next-head=\"\">Page no longer exists</title>",
+  "url": "https://slideshare.net/{}"
+ },
+ "Slides": {
+  "errorCode": 204,
+  "errorType": "status_code",
+  "url": "https://slides.com/{}"
+ },
+ "SmugMug": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9]{1,35}$",
+  "url": "https://{}.smugmug.com"
+ },
+ "Smule": {
+  "errorMsg": "Smule | Page Not Found (404)",
+  "errorType": "message",
+  "url": "https://www.smule.com/{}"
+ },
+ "Snapchat": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-z][a-z-_.]{3,15}",
+  "request_method": "GET",
+  "url": "https://www.snapchat.com/add/{}"
+ },
+ "SOOP": {
+  "errorType": "status_code",
+  "url": "https://www.sooplive.co.kr/station/{}",
+  "urlProbe": "https://api-channel.sooplive.co.kr/v1.1/channel/{}/station"
+ },
+ "SoroushPlus": {
+  "errorMsg": ">اطلاعات مرتبط با لینک یافت نشد.</div>",
+  "errorType": [
+   "message",
+   "status_code"
+  ],
+  "regexCheck": "(?i)^(?!download$)[a-z0-9_]+$",
+  "url": "https://splus.ir/{}"
+ },
+ "SoundCloud": {
+  "errorType": "status_code",
+  "url": "https://soundcloud.com/{}"
+ },
+ "SourceForge": {
+  "errorType": "status_code",
+  "url": "https://sourceforge.net/u/{}"
+ },
+ "SpaceHey": {
+  "errorType": "message",
+  "errorMsg": "Not Found (Error 404) | SpaceHey",
+  "url": "https://spacehey.com/{}"
+ },
+ "SoylentNews": {
+  "errorMsg": "The user you requested does not exist, no matter how much you wish this might be the case.",
+  "errorType": "message",
+  "url": "https://soylentnews.org/~{}"
+ },
+ "SpeakerDeck": {
+  "errorType": "status_code",
+  "url": "https://speakerdeck.com/{}"
+ },
+ "Speedrun.com": {
+  "errorType": "status_code",
+  "url": "https://www.speedrun.com/users/{}",
+  "urlProbe": "https://www.speedrun.com/api/v1/users/{}"
+ },
+ "Spells8": {
+  "errorType": "status_code",
+  "url": "https://forum.spells8.com/u/{}"
+ },
+ "Splice": {
+  "errorType": "status_code",
+  "url": "https://splice.com/{}"
+ },
+ "Sporcle": {
+  "errorType": "status_code",
+  "url": "https://www.sporcle.com/user/{}/people"
+ },
+ "Sportlerfrage": {
+  "errorType": "status_code",
+  "url": "https://www.sportlerfrage.net/nutzer/{}"
+ },
+ "Spotify": {
+  "errorType": "status_code",
+  "headers": {
+   "User-Agent": "Mozilla/5.0"
+  },
+  "request_method": "GET",
+  "url": "https://open.spotify.com/user/{}"
+ },
+ "Star Citizen": {
+  "errorMsg": "404",
+  "errorType": "message",
+  "url": "https://robertsspaceindustries.com/citizens/{}"
+ },
+ "Status Cafe": {
+  "errorMsg": "Page Not Found",
+  "errorType": "message",
+  "url": "https://status.cafe/users/{}"
+ },
+ "Steam Community (Group)": {
+  "errorMsg": "No group could be retrieved for the given URL",
+  "errorType": "message",
+  "url": "https://steamcommunity.com/groups/{}"
+ },
+ "Steam Community (User)": {
+  "errorMsg": "The specified profile could not be found",
+  "errorType": "message",
+  "url": "https://steamcommunity.com/id/{}/"
+ },
+ "Stihi.ru": {
+  "errorMsg": "Автор не найден",
+  "errorType": "message",
+  "url": "https://stihi.ru/avtor/{}"
+ },
+ "Strava": {
+  "errorType": "status_code",
+  "regexCheck": "^[^.]*?$",
+  "url": "https://www.strava.com/athletes/{}"
+ },
+ "Substack": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9][a-zA-Z0-9_-]{1,60}$",
+  "url": "https://{}.substack.com/"
+ },
+ "SublimeForum": {
+  "errorType": "status_code",
+  "url": "https://forum.sublimetext.com/u/{}"
+ },
+ "TabNews": {
+  "errorType": "status_code",
+  "url": "https://www.tabnews.com.br/{}"
+ },
+ "TETR.IO": {
+  "errorMsg": "No such user!",
+  "errorType": "message",
+  "url": "https://ch.tetr.io/u/{}",
+  "urlProbe": "https://ch.tetr.io/api/users/{}"
+ },
+ "TheMovieDB": {
+  "errorType": "status_code",
+  "url": "https://www.themoviedb.org/u/{}"
+ },
+ "TikTok": {
+  "url": "https://www.tiktok.com/@{}",
+  "errorType": "message",
+  "errorMsg": [
+   "\"statusCode\":10221",
+   "Govt. of India decided to block 59 apps"
+  ]
+ },
+ "Tilde.club": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_]+$",
+  "url": "https://tilde.club/~{}"
+ },
+ "Tiendanube": {
+  "url": "https://{}.mitiendanube.com/",
+  "errorType": "status_code"
+ },
+ "Topcoder": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_.-]+$",
+  "request_method": "GET",
+  "url": "https://profiles.topcoder.com/{}",
+  "urlProbe": "https://api.topcoder.com/v6/members/{}"
+ },
+ "Topmate": {
+  "errorType": "status_code",
+  "url": "https://topmate.io/{}"
+ },
+ "TRAKTRAIN": {
+  "errorType": "status_code",
+  "url": "https://traktrain.com/{}"
+ },
+ "Telegram": {
+  "errorMsg": [
+   "<title>Telegram Messenger</title>",
+   "If you have <strong>Telegram</strong>, you can contact <a class=\"tgme_username_link\" href=\"tg://resolve?domain="
+  ],
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9_]{3,32}[^_]$",
+  "url": "https://t.me/{}"
+ },
+ "Tellonym.me": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://tellonym.me/{}"
+ },
+ "TenChat": {
+  "errorType": "status_code",
+  "url": "https://tenchat.ru/{}"
+ },
+ "Tenor": {
+  "errorType": "status_code",
+  "regexCheck": "^[A-Za-z0-9_]{2,32}$",
+  "url": "https://tenor.com/users/{}"
+ },
+ "Terraria Forums": {
+  "errorMsg": "The following members could not be found",
+  "errorType": "message",
+  "url": "https://forums.terraria.org/index.php?search/42798315/&c[users]={}&o=relevance"
+ },
+ "ThemeForest": {
+  "errorType": "status_code",
+  "url": "https://themeforest.net/user/{}"
+ },
+ "tistory": {
+  "errorType": "status_code",
+  "url": "https://{}.tistory.com/"
+ },
+ "TnAFlix": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "url": "https://www.tnaflix.com/profile/{}"
+ },
+ "TradingView": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.tradingview.com/u/{}/"
+ },
+ "TrashboxRU": {
+  "errorType": "status_code",
+  "regexCheck": "^[A-Za-z0-9_-]{3,16}$",
+  "url": "https://trashbox.ru/users/{}"
+ },
+ "Trawelling": {
+  "errorType": "status_code",
+  "url": "https://traewelling.de/@{}"
+ },
+ "Trello": {
+  "errorMsg": "model not found",
+  "errorType": "message",
+  "url": "https://trello.com/{}",
+  "urlProbe": "https://trello.com/1/Members/{}"
+ },
+ "TryHackMe": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9.]{1,16}$",
+  "request_method": "GET",
+  "url": "https://tryhackme.com/p/{}",
+  "urlProbe": "https://tryhackme.com/api/v2/public-profile?username={}"
+ },
+ "Tuna": {
+  "errorCode": 500,
+  "errorType": "status_code",
+  "regexCheck": "^[a-z0-9]{3,40}$",
+  "url": "https://tuna.voicemod.net/user/{}"
+ },
+ "Tweakers": {
+  "errorType": "status_code",
+  "url": "https://tweakers.net/gallery/{}"
+ },
+ "Twitch": {
+  "errorMsg": "Twitch is the world&#39;s leading video platform and community for gamers.",
+  "errorType": "message",
+  "url": "https://www.twitch.tv/{}"
+ },
+ "Trovo": {
+  "errorMsg": "Uh Ohhh...",
+  "errorType": "message",
+  "url": "https://trovo.live/s/{}/"
+ },
+ "Twitter": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9_]{1,15}$",
+  "request_method": "GET",
+  "url": "https://x.com/{}",
+  "urlProbe": "https://publish.x.com/oembed?url=https%3A%2F%2Fx.com%2F{}"
+ },
+ "Typeracer": {
+  "errorMsg": "Profile Not Found",
+  "errorType": "message",
+  "url": "https://data.typeracer.com/pit/profile?user={}"
+ },
+ "Ultimate-Guitar": {
+  "errorType": "status_code",
+  "url": "https://ultimate-guitar.com/u/{}"
+ },
+ "Unsplash": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-z0-9_]{1,60}$",
+  "url": "https://unsplash.com/@{}"
+ },
+ "Untappd": {
+  "errorType": "status_code",
+  "url": "https://untappd.com/user/{}"
+ },
+ "Valorant Forums": {
+  "errorMsg": "The page you requested could not be found.",
+  "errorType": "message",
+  "url": "https://valorantforums.com/u/{}"
+ },
+ "VK": {
+  "errorType": "response_url",
+  "url": "https://vk.com/{}"
+ },
+ "VSCO": {
+  "errorType": "status_code",
+  "url": "https://vsco.co/{}"
+ },
+ "Velog": {
+  "errorType": "status_code",
+  "url": "https://velog.io/@{}/posts",
+  "urlProbe": "https://v2.velog.io/rss/@{}"
+ },
+ "Venmo": {
+  "errorMsg": [
+   "Venmo | Page Not Found"
+  ],
+  "errorType": "message",
+  "headers": {
+   "Host": "account.venmo.com"
+  },
+  "url": "https://account.venmo.com/u/{}",
+  "urlProbe": "https://test1.venmo.com/u/{}"
+ },
+ "Vero": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://vero.co/{}"
+ },
+ "Viblo": {
+  "errorType": "status_code",
+  "url": "https://viblo.asia/u/{}"
+ },
+ "Vimeo": {
+  "errorType": "status_code",
+  "url": "https://vimeo.com/{}"
+ },
+ "VirusTotal": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.virustotal.com/gui/user/{}",
+  "urlProbe": "https://www.virustotal.com/ui/users/{}/avatar"
+ },
+ "VLR": {
+  "errorType": "status_code",
+  "url": "https://www.vlr.gg/user/{}"
+ },
+ "Wellfound": {
+  "errorType": "status_code",
+  "url": "https://wellfound.com/u/{}"
+ },
+ "WICG Forum": {
+  "errorType": "status_code",
+  "regexCheck": "^(?![.-])[a-zA-Z0-9_.-]{3,20}$",
+  "url": "https://discourse.wicg.io/u/{}/summary"
+ },
+ "Weasyl": {
+  "errorMsg": "This user doesn't seem to be in our database.",
+  "errorType": "message",
+  "isNSFW": true,
+  "url": "https://www.weasyl.com/~{}"
+ },
+ "Wakatime": {
+  "errorType": "status_code",
+  "url": "https://wakatime.com/@{}"
+ },
+ "Warrior Forum": {
+  "errorType": "status_code",
+  "url": "https://www.warriorforum.com/members/{}.html"
+ },
+ "Wattpad": {
+  "errorType": "status_code",
+  "url": "https://www.wattpad.com/user/{}",
+  "urlProbe": "https://www.wattpad.com/api/v3/users/{}/"
+ },
+ "WebNode": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.webnode.cz/"
+ },
+ "Weblate": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9@._-]{1,150}$",
+  "url": "https://hosted.weblate.org/user/{}/"
+ },
+ "Weebly": {
+  "errorType": "status_code",
+  "regexCheck": "^[a-zA-Z0-9-]{1,63}$",
+  "url": "https://{}.weebly.com/"
+ },
+ "Wikidot": {
+  "errorMsg": "User does not exist.",
+  "errorType": "message",
+  "url": "https://www.wikidot.com/user:info/{}"
+ },
+ "Wikipedia": {
+  "errorMsg": [
+   "\"globaluserinfo\":{\"missing\"",
+   "{\"error\":{\"code\":"
+  ],
+  "errorType": "message",
+  "headers": {
+   "User-Agent": "Sherlock (https://github.com/sherlock-project/sherlock)"
+  },
+  "url": "https://en.wikipedia.org/wiki/Special:CentralAuth/{}",
+  "urlProbe": "https://en.wikipedia.org/w/api.php?action=query&meta=globaluserinfo&format=json&guiuser={}"
+ },
+ "Windy": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://community.windy.com/user/{}"
+ },
+ "Wix": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.wix.com"
+ },
+ "WolframalphaForum": {
+  "errorType": "status_code",
+  "url": "https://community.wolfram.com/web/{}/home"
+ },
+ "WordPress": {
+  "errorType": "response_url",
+  "regexCheck": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+  "url": "https://{}.wordpress.com/"
+ },
+ "WordPressOrg": {
+  "errorType": "response_url",
+  "url": "https://profiles.wordpress.org/{}/"
+ },
+ "Wordnik": {
+  "errorMsg": "Page Not Found",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9_.+-]{1,40}$",
+  "url": "https://www.wordnik.com/users/{}"
+ },
+ "Wykop": {
+  "errorType": "status_code",
+  "url": "https://www.wykop.pl/ludzie/{}"
+ },
+ "Xbox Gamertag": {
+  "errorType": "status_code",
+  "url": "https://xboxgamertag.com/search/{}"
+ },
+ "Xvideos": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "url": "https://xvideos.com/profiles/{}"
+ },
+ "YandexMusic": {
+  "__comment__": "The first and third errorMsg relate to geo-restrictions and bot detection/captchas.",
+  "errorMsg": [
+   "Ошибка 404",
+   "<meta name=\"description\" content=\"Открывайте новую музыку каждый день.",
+   "<input type=\"submit\" class=\"CheckboxCaptcha-Button\""
+  ],
+  "errorType": "message",
+  "url": "https://music.yandex/users/{}/playlists"
+ },
+ "YesWeHack": {
+  "errorType": "status_code",
+  "url": "https://yeswehack.com/hunters/{}"
+ },
+ "YouNow": {
+  "errorMsg": "No users found",
+  "errorType": "message",
+  "url": "https://www.younow.com/{}/",
+  "urlProbe": "https://api.younow.com/php/api/broadcast/info/user={}/"
+ },
+ "YouPic": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://youpic.com/photographer/{}/"
+ },
+ "YouPorn": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "url": "https://youporn.com/uservids/{}"
+ },
+ "YouTube": {
+  "errorType": "status_code",
+  "headers": {
+   "Cookie": "SOCS=CAI; CONSENT=YES+1"
+  },
+  "url": "https://www.youtube.com/@{}"
+ },
+ "akniga": {
+  "errorType": "status_code",
+  "errorCode": 404,
+  "request_method": "GET",
+  "url": "https://akniga.org/profile/{}"
+ },
+ "authorSTREAM": {
+  "errorType": "status_code",
+  "url": "https://www.authorstream.com/{}/"
+ },
+ "babyblogRU": {
+  "errorType": "response_url",
+  "request_method": "HEAD",
+  "url": "https://www.babyblog.ru/user/{}"
+ },
+ "couchsurfing": {
+  "errorType": "status_code",
+  "url": "https://www.couchsurfing.com/people/{}"
+ },
+ "d3RU": {
+  "errorType": "status_code",
+  "url": "https://d3.ru/user/{}/posts"
+ },
+ "dailykos": {
+  "errorType": "status_code",
+  "url": "https://www.dailykos.com/user/{}"
+ },
+ "datingRU": {
+  "errorType": "status_code",
+  "url": "https://dating.ru/{}"
+ },
+ "devRant": {
+  "errorType": "response_url",
+  "url": "https://devrant.com/users/{}"
+ },
+ "drive2": {
+  "errorType": "status_code",
+  "url": "https://www.drive2.ru/users/{}"
+ },
+ "eGPU": {
+  "errorType": "status_code",
+  "url": "https://egpu.io/forums/profile/{}/"
+ },
+ "fixya": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.fixya.com/users/{}"
+ },
+ "fl": {
+  "errorType": "status_code",
+  "url": "https://www.fl.ru/users/{}"
+ },
+ "forum_guns": {
+  "errorMsg": "action=https://forum.guns.ru/forummisc/blog/search",
+  "errorType": "message",
+  "url": "https://forum.guns.ru/forummisc/blog/{}"
+ },
+ "freecodecamp": {
+  "errorType": "status_code",
+  "url": "https://www.freecodecamp.org/{}",
+  "urlProbe": "https://api.freecodecamp.org/api/users/get-public-profile?username={}"
+ },
+ "furaffinity": {
+  "errorMsg": "This user cannot be found.",
+  "errorType": "message",
+  "url": "https://www.furaffinity.net/user/{}"
+ },
+ "geocaching": {
+  "errorType": "status_code",
+  "url": "https://www.geocaching.com/p/default.aspx?u={}"
+ },
+ "habr": {
+  "errorType": "status_code",
+  "url": "https://habr.com/ru/users/{}"
+ },
+ "hackster": {
+  "errorType": "status_code",
+  "url": "https://www.hackster.io/{}"
+ },
+ "hunting": {
+  "errorMsg": "Указанный пользователь не найден. Пожалуйста, введите другое имя.",
+  "errorType": "message",
+  "url": "https://www.hunting.ru/forum/members/?username={}"
+ },
+ "igromania": {
+  "errorMsg": "Пользователь не зарегистрирован и не имеет профиля для просмотра.",
+  "errorType": "message",
+  "url": "https://forum.igromania.ru/member.php?username={}"
+ },
+ "interpals": {
+  "errorType": "status_code",
+  "url": "https://www.interpals.net/{}"
+ },
+ "irecommend": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://irecommend.ru/users/{}"
+ },
+ "jbzd.com.pl": {
+  "errorType": "status_code",
+  "url": "https://jbzd.com.pl/uzytkownik/{}"
+ },
+ "jeuxvideo": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://www.jeuxvideo.com/profil/{}",
+  "urlProbe": "https://www.jeuxvideo.com/profil/{}?mode=infos"
+ },
+ "kofi": {
+  "errorType": "response_url",
+  "url": "https://ko-fi.com/{}"
+ },
+ "kwork": {
+  "errorType": "status_code",
+  "url": "https://kwork.ru/user/{}"
+ },
+ "last.fm": {
+  "errorType": "status_code",
+  "url": "https://last.fm/user/{}"
+ },
+ "leasehackr": {
+  "errorType": "status_code",
+  "url": "https://forum.leasehackr.com/u/{}/summary/"
+ },
+ "livelib": {
+  "errorType": "status_code",
+  "url": "https://www.livelib.ru/reader/{}"
+ },
+ "mastodon.cloud": {
+  "__comment__": "response_url handles responses in unsupported regions, whereas status_code handles supported regions.",
+  "errorType": [
+   "status_code",
+   "response_url"
+  ],
+  "url": "https://mastodon.cloud/@{}"
+ },
+ "mastodon.social": {
+  "errorType": "status_code",
+  "url": "https://mastodon.social/@{}"
+ },
+ "mastodon.xyz": {
+  "errorType": "status_code",
+  "url": "https://mastodon.xyz/@{}"
+ },
+ "mstdn.social": {
+  "errorType": "status_code",
+  "url": "https://mstdn.social/@{}"
+ },
+ "mercadolivre": {
+  "errorMsg": "Parece que esta página não existe",
+  "errorType": "message",
+  "url": "https://www.mercadolivre.com.br/perfil/{}"
+ },
+ "minds": {
+  "errorMsg": "\"valid\":true",
+  "errorType": "message",
+  "url": "https://www.minds.com/{}/",
+  "urlProbe": "https://www.minds.com/api/v3/register/validate?username={}"
+ },
+ "mstdn.io": {
+  "errorType": "status_code",
+  "url": "https://mstdn.io/@{}"
+ },
+ "nairaland.com": {
+  "errorType": "status_code",
+  "url": "https://www.nairaland.com/{}"
+ },
+ "n8n Community": {
+  "errorType": "status_code",
+  "url": "https://community.n8n.io/u/{}/summary"
+ },
+ "nnRU": {
+  "errorType": "status_code",
+  "regexCheck": "^[\\w@-]+?$",
+  "url": "https://{}.www.nn.ru/"
+ },
+ "note": {
+  "errorType": "status_code",
+  "url": "https://note.com/{}"
+ },
+ "omg.lol": {
+  "errorMsg": "\"available\": true",
+  "errorType": "message",
+  "regexCheck": "^[a-zA-Z0-9]{1,63}$|^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]$",
+  "url": "https://{}.omg.lol",
+  "urlProbe": "https://api.omg.lol/address/{}/availability"
+ },
+ "osu!": {
+  "errorType": "status_code",
+  "url": "https://osu.ppy.sh/users/{}"
+ },
+ "phpRU": {
+  "errorMsg": "Указанный пользователь не найден. Пожалуйста, введите другое имя.",
+  "errorType": "message",
+  "url": "https://php.ru/forum/members/?username={}"
+ },
+ "pikabu": {
+  "errorType": "status_code",
+  "url": "https://pikabu.ru/@{}"
+ },
+ "Pinterest": {
+  "errorType": "status_code",
+  "url": "https://www.pinterest.com/{}/",
+  "urlProbe": "https://www.pinterest.com/oembed.json?url=https://www.pinterest.com/{}/"
+ },
+ "pr0gramm": {
+  "errorType": "status_code",
+  "url": "https://pr0gramm.com/user/{}",
+  "urlProbe": "https://pr0gramm.com/api/profile/info?name={}"
+ },
+ "prog.hu": {
+  "errorType": "response_url",
+  "url": "https://prog.hu/azonosito/info/{}"
+ },
+ "satsisRU": {
+  "errorType": "status_code",
+  "url": "https://satsis.info/user/{}"
+ },
+ "sessionize": {
+  "errorType": "status_code",
+  "url": "https://sessionize.com/{}"
+ },
+ "social.tchncs.de": {
+  "errorType": "status_code",
+  "url": "https://social.tchncs.de/@{}",
+  "urlProbe": "https://social.tchncs.de/api/v1/accounts/lookup?acct={}"
+ },
+ "spletnik": {
+  "errorType": "status_code",
+  "url": "https://spletnik.ru/user/{}"
+ },
+ "threads": {
+  "errorMsg": "<title>Threads • Log in</title>",
+  "errorType": "message",
+  "headers": {
+   "Sec-Fetch-Mode": "navigate"
+  },
+  "url": "https://www.threads.net/@{}"
+ },
+ "tumblr": {
+  "errorType": "status_code",
+  "url": "https://{}.tumblr.com/"
+ },
+ "uid": {
+  "errorType": "status_code",
+  "url": "https://uid.me/{}"
+ },
+ "write.as": {
+  "errorType": "status_code",
+  "url": "https://write.as/{}"
+ },
+ "xHamster": {
+  "errorType": "status_code",
+  "isNSFW": true,
+  "url": "https://xhamster.com/users/{}",
+  "urlProbe": "https://xhamster.com/users/{}?old_browser=true"
+ },
+ "znanylekarz.pl": {
+  "errorType": "status_code",
+  "url": "https://www.znanylekarz.pl/{}"
+ },
+ "Zomato": {
+  "errorType": "status_code",
+  "url": "https://www.zomato.com/pl/{}/foodjourney",
+  "headers": {
+   "Accept-Language": "en-US,en;q=0.9"
+  }
+ },
+ "Platzi": {
+  "errorType": "status_code",
+  "errorCode": 404,
+  "url": "https://platzi.com/p/{}/",
+  "request_method": "GET"
+ },
+ "Wowhead": {
+  "url": "https://wowhead.com/user={}",
+  "errorType": "status_code",
+  "errorCode": 404
+ },
+ "addons.wago.io": {
+  "url": "https://addons.wago.io/user/{}",
+  "errorType": "status_code",
+  "errorCode": 404
+ },
+ "AllPoetry": {
+  "errorType": "status_code",
+  "url": "https://allpoetry.com/{}"
+ },
+ "Are.na": {
+  "errorType": "status_code",
+  "url": "https://www.are.na/{}"
+ },
+ "aus.social": {
+  "errorType": "status_code",
+  "url": "https://aus.social/@{}"
+ },
+ "Awwwards": {
+  "errorType": "status_code",
+  "url": "https://www.awwwards.com/{}/"
+ },
+ "Buttondown": {
+  "errorType": "status_code",
+  "url": "https://buttondown.com/{}"
+ },
+ "Cal.com": {
+  "errorType": "status_code",
+  "url": "https://cal.com/{}"
+ },
+ "Calendly": {
+  "errorType": "status_code",
+  "url": "https://calendly.com/{}"
+ },
+ "Campsite": {
+  "errorType": "status_code",
+  "url": "https://campsite.bio/{}"
+ },
+ "Changelog": {
+  "errorType": "status_code",
+  "url": "https://changelog.com/person/{}"
+ },
+ "CLIST": {
+  "errorType": "status_code",
+  "url": "https://clist.by/coder/{}/"
+ },
+ "Coda": {
+  "errorType": "status_code",
+  "url": "https://coda.io/@{}"
+ },
+ "Common Sense Media": {
+  "errorType": "status_code",
+  "url": "https://www.commonsensemedia.org/users/{}"
+ },
+ "Contra": {
+  "errorType": "status_code",
+  "url": "https://contra.com/{}"
+ },
+ "Coub": {
+  "errorType": "status_code",
+  "url": "https://coub.com/{}"
+ },
+ "Creativepool": {
+  "errorType": "status_code",
+  "url": "https://creativepool.com/{}"
+ },
+ "CurseForge": {
+  "url": "https://www.curseforge.com/members/{}/projects",
+  "errorType": "status_code",
+  "errorCode": 404
+ },
+ "DevDojo": {
+  "errorType": "status_code",
+  "url": "https://devdojo.com/user/{}"
+ },
+ "Domestika": {
+  "errorType": "status_code",
+  "url": "https://www.domestika.org/en/{}"
+ },
+ "Eolymp": {
+  "errorType": "status_code",
+  "url": "https://eolymp.com/users/{}"
+ },
+ "Equaldex": {
+  "errorType": "status_code",
+  "url": "https://www.equaldex.com/user/{}"
+ },
+ "Fstoppers": {
+  "errorType": "status_code",
+  "url": "https://fstoppers.com/u/{}"
+ },
+ "gitconnected": {
+  "errorType": "status_code",
+  "url": "https://gitconnected.com/{}"
+ },
+ "Gyroscope": {
+  "errorType": "status_code",
+  "url": "https://gyrosco.pe/{}/"
+ },
+ "Hasgeek": {
+  "errorType": "status_code",
+  "url": "https://hasgeek.com/{}"
+ },
+ "hearthis.at": {
+  "errorType": "status_code",
+  "regexCheck": "^(?!\\d+$).+$",
+  "url": "https://hearthis.at/{}/"
+ },
+ "Hello Poetry": {
+  "errorType": "status_code",
+  "url": "https://hellopoetry.com/@{}"
+ },
+ "Huffduffer": {
+  "errorType": "status_code",
+  "url": "https://huffduffer.com/{}"
+ },
+ "Imgflip": {
+  "errorType": "status_code",
+  "url": "https://imgflip.com/user/{}"
+ },
+ "Indie Hackers": {
+  "errorType": "status_code",
+  "url": "https://www.indiehackers.com/{}"
+ },
+ "Leanpub": {
+  "errorType": "status_code",
+  "url": "https://leanpub.com/u/{}"
+ },
+ "Mix": {
+  "errorType": "status_code",
+  "url": "https://mix.com/{}"
+ },
+ "morph.io": {
+  "errorType": "status_code",
+  "url": "https://morph.io/{}"
+ },
+ "MusicboxManiacs": {
+  "errorType": "status_code",
+  "url": "https://musicboxmaniacs.com/people/{}/"
+ },
+ "MusicBrainz": {
+  "errorType": "status_code",
+  "url": "https://musicbrainz.org/user/{}"
+ },
+ "Notist": {
+  "errorType": "status_code",
+  "url": "https://noti.st/{}"
+ },
+ "oj.uz": {
+  "errorType": "status_code",
+  "url": "https://oj.uz/profile/{}"
+ },
+ "Peerlist": {
+  "errorType": "status_code",
+  "url": "https://peerlist.io/{}"
+ },
+ "Picsart": {
+  "errorType": "status_code",
+  "url": "https://picsart.com/u/{}"
+ },
+ "Podomatic": {
+  "errorType": "status_code",
+  "url": "https://www.podomatic.com/podcasts/{}"
+ },
+ "Portfolium": {
+  "errorType": "status_code",
+  "url": "https://portfolium.com/{}"
+ },
+ "Qiita": {
+  "errorType": "status_code",
+  "url": "https://qiita.com/{}"
+ },
+ "Refind": {
+  "errorType": "status_code",
+  "url": "https://refind.com/{}"
+ },
+ "SlideServe": {
+  "errorType": "status_code",
+  "url": "https://www.slideserve.com/{}"
+ },
+ "solo.to": {
+  "errorType": "status_code",
+  "url": "https://solo.to/{}"
+ },
+ "sourcehut": {
+  "errorType": "status_code",
+  "url": "https://sr.ht/~{}/"
+ },
+ "StackBlitz": {
+  "errorType": "status_code",
+  "url": "https://stackblitz.com/@{}"
+ },
+ "Steller": {
+  "errorType": "status_code",
+  "url": "https://steller.co/{}"
+ },
+ "Symbaloo": {
+  "errorType": "status_code",
+  "url": "https://www.symbaloo.com/profile/{}"
+ },
+ "Tapas": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://tapas.io/{}"
+ },
+ "TasteDive": {
+  "errorType": "status_code",
+  "url": "https://tastedive.com/{}"
+ },
+ "The Things Network": {
+  "errorType": "status_code",
+  "url": "https://www.thethingsnetwork.org/u/{}"
+ },
+ "Tipeee": {
+  "errorType": "status_code",
+  "url": "https://en.tipeee.com/{}"
+ },
+ "Tito": {
+  "errorType": "status_code",
+  "url": "https://ti.to/{}"
+ },
+ "toot.cafe": {
+  "errorType": "status_code",
+  "url": "https://toot.cafe/@{}"
+ },
+ "Toph": {
+  "errorType": "status_code",
+  "request_method": "GET",
+  "url": "https://toph.co/u/{}"
+ },
+ "VideoHive": {
+  "errorType": "status_code",
+  "url": "https://videohive.net/user/{}"
+ },
+ "Wallhaven": {
+  "errorType": "status_code",
+  "url": "https://wallhaven.cc/user/{}"
+ },
+ "Habr Q&A": {
+  "errorType": "status_code",
+  "url": "https://qna.habr.com/user/{}/answers"
+ }
+}

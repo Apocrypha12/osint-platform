@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import LiveView from './LiveView';
 import PostGrid from './PostGrid';
+import HikerStories from '../components/HikerStories';
+import UsernameSearch from '../components/UsernameSearch';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Profile.css';
 import '../styles/Instagram.css';
@@ -107,6 +109,8 @@ function Profile() {
 
       {profile.platform === 'instagram' && (
         <>
+          <HikerStories targetId={Number(id)} />
+          <UsernameSearch username={profile.username} />
           <PostGrid targetId={Number(id)} owner={owner}onOpen={openLive} onDownload={downloadPost} busy={downloading} />
           <div ref={liveView}>
             {openUrl && (

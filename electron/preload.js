@@ -31,6 +31,22 @@ contextBridge.exposeInMainWorld('api', {
   fetchRecentPosts: () => ipcRenderer.invoke('fetch-recent-posts'),
   downloadPost: (shortcode) => ipcRenderer.invoke('download-post', shortcode),
   downloadStory: (url) => ipcRenderer.invoke('download-story', url),
+  usernames: {
+    search: (username) => ipcRenderer.invoke('username-search', username),
+    open: (url) => ipcRenderer.invoke('username-open', url),
+    stop: () => ipcRenderer.invoke('username-stop'),
+    onProgress: (cb) => {
+      const listener = (_event, now) => cb(now);
+      ipcRenderer.on('username-progress', listener);
+      return () => ipcRenderer.removeListener('username-progress', listener);
+    },
+  },
+  hiker: {
+    stories: (targetId) => ipcRenderer.invoke('hiker-stories', targetId),
+    highlights: (targetId, cursor) => ipcRenderer.invoke('hiker-highlights', targetId, cursor),
+    highlight: (targetId, id) => ipcRenderer.invoke('hiker-highlight', targetId, id),
+    download: (set) => ipcRenderer.invoke('hiker-download', set),
+  },
   getComments: (shortcode, cursor) => ipcRenderer.invoke('get-comments', shortcode, cursor),
   collectComments: (targetId) => ipcRenderer.invoke('collect-comments', targetId),
   stopInstagramJob: () => ipcRenderer.invoke('stop-instagram-job'),

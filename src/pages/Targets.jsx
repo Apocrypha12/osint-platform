@@ -30,17 +30,28 @@ function Targets() {
     }
 
     try {
-      await window.api.addTarget(
+      console.log('Attempting to add target:', newTarget);
+
+      if (typeof window.api === 'undefined') {
+        console.error('❌ window.api is undefined - preload not loaded');
+        alert('ERROR: Electron IPC not available. Make sure you are using the Electron app, not a browser tab.');
+        return;
+      }
+
+      console.log('Calling window.api.addTarget...');
+      const result = await window.api.addTarget(
         newTarget.platform,
         newTarget.username,
         newTarget.interval
       );
+
+      console.log('✅ Target added successfully:', result);
       setNewTarget({ platform: 'instagram', username: '', interval: 24 });
       setShowAddForm(false);
       fetchTargets();
     } catch (error) {
-      console.error('Error adding target:', error);
-      alert('Failed to add target');
+      console.error('❌ Error adding target:', error);
+      alert(`Failed to add target: ${error.message}`);
     }
   };
 

@@ -6,6 +6,20 @@ function App() {
   const location = useLocation();
   const [isSchedulerRunning, setIsSchedulerRunning] = useState(false);
 
+  // Initialize and check API
+  useEffect(() => {
+    console.log('App initialized');
+    console.log('window.api available:', typeof window.api);
+
+    if (typeof window.api === 'undefined') {
+      console.error('❌ CRITICAL: window.api is undefined!');
+      console.log('This means the Electron preload script is not loaded.');
+      console.log('Make sure you are in the Electron app window, not a browser tab.');
+    } else {
+      console.log('✅ window.api is available:', Object.keys(window.api));
+    }
+  }, []);
+
   const handleRunScheduler = async () => {
     try {
       setIsSchedulerRunning(true);

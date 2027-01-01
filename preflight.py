@@ -10,7 +10,9 @@ from db import connect
 REQUIRED = {}
 
 # Optional — missing means degraded mode, not failure.
-OPTIONAL = {}
+OPTIONAL = {
+    "x": ["X_BEARER_TOKEN"],  # X/Twitter API v2 bearer token from developer.twitter.com
+}
 
 
 def preflight(db_path: Path) -> tuple[list[str], list[str]]:

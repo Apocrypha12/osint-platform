@@ -5,6 +5,7 @@ from adapters.threads import ThreadsAdapter
 from adapters.snapchat import SnapchatAdapter
 from adapters.facebook import FacebookAdapter
 from adapters.reddit import RedditAdapter
+from adapters.x import XAdapter
 from adapters.saas import SaasAdapter
 
 SELF_HOSTED = {
@@ -14,6 +15,7 @@ SELF_HOSTED = {
     "snapchat": SnapchatAdapter,
     "facebook": FacebookAdapter,
     "reddit": RedditAdapter,
+    "x": XAdapter,  # NEW: X (Twitter) API v2
 }
 
 

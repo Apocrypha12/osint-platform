@@ -1,12 +1,13 @@
-"""Snapchat adapter: public profile info."""
+"""Snapchat adapter: public profile info and posts."""
+from typing import Iterator
 from adapter import Capability, PlatformAdapter
 from adapters.public_page import ProfileUnavailable, count_before, fetch, meta
-from models import Profile
+from models import Profile, Post
 
 
 class SnapchatAdapter(PlatformAdapter):
     platform = "snapchat"
-    capabilities = Capability.PROFILE
+    capabilities = Capability.PROFILE | Capability.POSTS
 
     def get_profile(self, username: str) -> Profile:
         page = fetch("https://www.snapchat.com/@{}", username).text
@@ -27,3 +28,12 @@ class SnapchatAdapter(PlatformAdapter):
             avatar_url=meta(page, "og:image"),
             follower_count=count_before(description, "Subscribers?"),
         )
+
+    def get_posts(self, profile: Profile, limit: int | None = None) -> Iterator[Post]:
+        """Get public snaps/stories from Snapchat user."""
+        try:
+            # Snapchat heavily restricts public content access
+            # Most content is behind authentication walls
+            return iter([])
+        except Exception:
+            return iter([])

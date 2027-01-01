@@ -12,3 +12,4 @@ beautifulsoup4>=4.12.0
 lxml>=4.9.0
 anthropic>=2.25.0
 instagram_private_api @ git+https://github.com/ping/instagram_private_api.git@0fda036
+holehe>=1.61

@@ -41,6 +41,9 @@ contextBridge.exposeInMainWorld('api', {
       return () => ipcRenderer.removeListener('username-progress', listener);
     },
   },
+  emails: {
+    search: (email) => ipcRenderer.invoke('email-search', email),
+  },
   hiker: {
     stories: (targetId) => ipcRenderer.invoke('hiker-stories', targetId),
     highlights: (targetId, cursor) => ipcRenderer.invoke('hiker-highlights', targetId, cursor),

@@ -494,6 +494,13 @@ function registerUsernameHandlers() {
     }
   });
   ipcMain.handle('username-open', (_event, url) => foundLinks.has(url) && shell.openExternal(url));
+  ipcMain.handle('email-search', async (_event, email) => {
+    try {
+      return { ok: true, ...(await callPy('scripts.email_lookup', 'find_accounts', { email })) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
 }
 
 // media://instagram/<file> -> media/instagram/<file>

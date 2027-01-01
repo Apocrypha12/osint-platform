@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import StrategyHealthPanel from '../components/StrategyHealthPanel';
 import InstagramLogin from '../components/InstagramLogin';
+import EmailLookup from '../components/EmailLookup';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Instagram.css';
 
@@ -100,6 +101,8 @@ export default function Targets() {
     <div className="ig">
       {error && <p className="ig-error">{error}</p>}
       {instagramView && <InstagramLogin needed={loginNeeded} />}
+
+      <EmailLookup />
 
       <form className="ig-add" onSubmit={add}>
         <select aria-label="Platform" value={platform} onChange={(e) => setPlatform(e.target.value)}>

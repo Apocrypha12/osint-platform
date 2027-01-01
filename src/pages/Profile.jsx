@@ -8,6 +8,7 @@ function Profile() {
   const { id } = useParams();
   const [profile, setProfile] = useState(null);
   const [openUrl, setOpenUrl] = useState(null);
+  const [openCount, setOpenCount] = useState(0);
   const liveView = useRef(null);
   const [downloading, setDownloading] = useState(false);
   const [downloadResult, setDownloadResult] = useState(null);
@@ -30,8 +31,9 @@ function Profile() {
     }
   };
 
-  const openPost = (url) => {
+  const openLive = (url) => {
     setOpenUrl(url);
+    setOpenCount((n) => n + 1); // remounts the view, so the same address can be opened twice
     liveView.current.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -59,6 +61,14 @@ function Profile() {
           <h2>{profile.display_name || profile.username}</h2>
           <p className="username">@{profile.username}</p>
           <p className="bio">{profile.bio}</p>
+          {profile.platform === 'instagram' && (
+            <button
+              className="btn btn-primary story-button"
+              onClick={() => openLive(`https://www.instagram.com/stories/${encodeURIComponent(profile.username)}/`)}
+            >
+              Watch 24-hour story
+            </button>
+          )}
         </div>
         <div className="profile-stats">
           <div className="stat">
@@ -78,14 +88,15 @@ function Profile() {
 
       {profile.platform === 'instagram' && (
         <>
-          <PostGrid targetId={Number(id)} onOpen={openPost} onDownload={downloadPost} busy={downloading} />
+          <PostGrid targetId={Number(id)} onOpen={openLive} onDownload={downloadPost} busy={downloading} />
           <div ref={liveView}>
             {openUrl && (
-              <button className="btn btn-primary live-action" onClick={() => setOpenUrl(null)}>
+              <button className="btn btn-primary live-action" onClick={() => openLive(null)}>
                 Back to full profile
               </button>
             )}
             <LiveView
+              key={openCount}
               url={openUrl || `https://www.instagram.com/${encodeURIComponent(profile.username)}/`}
               onDownloadPost={downloadPost}
               onDownloadStory={downloadStory}

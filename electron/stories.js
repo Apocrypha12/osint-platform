@@ -32,7 +32,7 @@ async function getJson(session, apiPath) {
   });
   const type = response.headers.get('content-type') || '';
   if (!response.ok || !type.includes('json')) {
-    throw new Error(`Instagram refused (${response.status}). Make sure you are logged in below.`);
+    throw new Error(`Instagram refused (${response.status}). Log in to Instagram in the view on this page, then try again.`);
   }
   return response.json();
 }
@@ -72,4 +72,4 @@ async function downloadStory(session, url, outDir) {
   return { count: items.length, folder };
 }
 
-module.exports = { downloadStory, parseStoryUrl };
+module.exports = { downloadStory, getJson, parseStoryUrl };

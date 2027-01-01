@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('api', {
   fetchPosts: (targetId) => ipcRenderer.invoke('fetch-posts', targetId),
   downloadPost: (shortcode) => ipcRenderer.invoke('download-post', shortcode),
   downloadStory: (url) => ipcRenderer.invoke('download-story', url),
+  getComments: (shortcode, cursor) => ipcRenderer.invoke('get-comments', shortcode, cursor),
   openDownloads: () => ipcRenderer.invoke('open-downloads'),
   getPostsTarget: () => ipcRenderer.invoke('get-posts-target'),
   runScheduler: () => ipcRenderer.invoke('run-scheduler'),

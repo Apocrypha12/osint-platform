@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const sqlite3 = require('sqlite3');
+const { getComments } = require('./comments');
 const { downloadStory } = require('./stories');
 
 const ROOT = path.join(__dirname, '..');
@@ -119,6 +120,15 @@ async function downloadOpenStory(url) {
   }
 }
 
+async function loadComments(shortcode, cursor) {
+  try {
+    const page = await getComments(session.fromPartition('persist:instagram'), shortcode, cursor);
+    return { ok: true, ...page };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
 function openDownloads() {
   fs.mkdirSync(downloadsDir(), { recursive: true });
   return shell.openPath(downloadsDir());
@@ -212,6 +222,7 @@ function registerHandlers() {
   ipcMain.handle('fetch-posts', (_event, targetId) => fetchPosts(targetId));
   ipcMain.handle('download-post', (_event, shortcode) => downloadPost(shortcode));
   ipcMain.handle('download-story', (_event, url) => downloadOpenStory(url));
+  ipcMain.handle('get-comments', (_event, shortcode, cursor) => loadComments(shortcode, cursor));
   ipcMain.handle('open-downloads', openDownloads);
   ipcMain.handle('get-posts-target', () => postsTargetId);
   ipcMain.handle('stop-scheduler', stopScheduler);

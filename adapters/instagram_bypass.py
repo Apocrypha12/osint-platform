@@ -8,6 +8,8 @@ import json
 import re
 import requests
 
+from adapters.library_lookups import try_php_scraper, try_private_api_web
+
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -101,6 +103,8 @@ STRATEGY_MAP = {
     "mobile_api": try_mobile_api,
     "embed": try_embed,
     "a1": try_a1,
+    "private_api_web": try_private_api_web,
+    "php_scraper": try_php_scraper,
 }
 
 

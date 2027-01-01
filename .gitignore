@@ -57,3 +57,5 @@ out/
 /electron.zip
 # Saved pictures
 /media/
+
+php/vendor/

@@ -3,9 +3,12 @@ import html
 from datetime import timezone
 from typing import Iterator
 
+import requests
+
 from adapter import PlatformAdapter, Capability
 from models import Post, Profile
 from adapters.instagram_bypass import bypass
+from adapters.public_page import ProfileUnavailable, count_before, fetch, meta
 
 
 class InstagramAdapter(PlatformAdapter):
@@ -37,6 +40,17 @@ class InstagramAdapter(PlatformAdapter):
             page = session.get(f"https://www.instagram.com/{username}/", timeout=30).text
         return f"(@{username.lower()})" in html.unescape(page).lower()
 
+    @staticmethod
+    def _post_count(profile):
+        """instaloader has no post count without a login, but the public page states it."""
+        if profile.mediacount is not None:
+            return profile.mediacount
+        try:
+            page = fetch("https://www.instagram.com/{}/", profile.username).text
+        except (requests.RequestException, ProfileUnavailable):
+            return None
+        return count_before(meta(page, "og:description") or "", "Posts?")
+
     def get_posts(self, profile: Profile, limit: int = None) -> Iterator[Post]:
         """Yield posts newest first (pinned posts lead). Each one costs a request."""
         from download_post import media_items
@@ -67,7 +81,7 @@ class InstagramAdapter(PlatformAdapter):
                 avatar_url=profile.profile_pic_url,
                 follower_count=profile.followers,
                 following_count=profile.followees,
-                post_count=profile.mediacount,
+                post_count=self._post_count(profile),
                 is_private=profile.is_private,
             )
         except Exception as e:
@@ -96,7 +110,7 @@ class InstagramAdapter(PlatformAdapter):
                     avatar_url=profile.profile_pic_url,
                     follower_count=profile.followers,
                     following_count=profile.followees,
-                    post_count=profile.mediacount,
+                    post_count=self._post_count(profile),
                     is_private=profile.is_private,
                 ),
                 "attempts": [],

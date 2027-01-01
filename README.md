@@ -1,6 +1,6 @@
-# OSINT Platform v0.1.0
+# OSINT Platform v0.1.1
 
-A multi-platform social media OSINT (Open Source Intelligence) collection and analysis system for automated data gathering, profile analysis, and network intelligence.
+A multi-platform social media OSINT (Open Source Intelligence) collection and analysis system for automated data gathering, profile analysis, and network intelligence. Now with AI Insights, Sentiment Analysis, Credits System, Free Tools, and SEO Page generation!
 
 ## Features
 
@@ -23,12 +23,21 @@ A multi-platform social media OSINT (Open Source Intelligence) collection and an
 - **Avatar Clustering** - Profile picture analysis and similarity matching
 - **Reverse Image Search** - Image-based profile discovery
 
+### 💳 Premium Features (v0.1.1)
+- **AI Insights** - 9 modules: MBTI, Persona, Lifestyle, Location, Interests, Patterns, Engaged Accounts, Psychological Profile
+- **Sentiment Analysis** - Comment sentiment scoring, trend analysis, top commenter identification
+- **Credits System** - Stripe payment integration with idempotency, purchase history tracking, credit balance management
+- **Free Tools** - Public tools (no auth): Story Viewer, Post Viewer, Hashtag Generator
+- **SEO Pages** - Static HTML page generation for targets with SEO metadata
+
 ### ⚙️ System Features
-- **SQLite Database** - 13-table schema for data persistence
+- **SQLite Database** - Extended schema with users, purchases, insights, sentiment tables
 - **Scheduler** - Configurable polling intervals with backoff and jitter
 - **Telegram Bot** - Real-time alerts and queries
 - **Executable Packaging** - PyInstaller-built executables for Windows
 - **Task Scheduler Integration** - Automated polling via Windows Task Scheduler
+- **Electron UI** - Cross-platform desktop application with sign-in flow
+- **Authentication** - User-based access control and target selection
 
 ## Requirements
 

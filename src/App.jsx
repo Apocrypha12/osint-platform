@@ -1,11 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useContext } from 'react';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { AuthContext } from './context/AuthContext';
 import './styles/App.css';
 
 function App() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { userId, logout, selectedTargetId, selectTarget } = useContext(AuthContext);
   const [isSchedulerRunning, setIsSchedulerRunning] = useState(false);
   const [schedulerResult, setSchedulerResult] = useState(null);
+  const [targets, setTargets] = useState([]);
 
   // Initialize and check API
   useEffect(() => {
@@ -20,6 +24,26 @@ function App() {
       console.log('✅ window.api is available:', Object.keys(window.api));
     }
   }, []);
+
+  // Load targets
+  useEffect(() => {
+    const loadTargets = async () => {
+      try {
+        const targets = await window.api.getTargets();
+        setTargets(targets || []);
+      } catch (err) {
+        console.error('Error loading targets:', err);
+      }
+    };
+    loadTargets();
+  }, []);
+
+  // Redirect to sign-in if not authenticated
+  useEffect(() => {
+    if (!userId && location.pathname !== '/signin' && location.pathname !== '/free-tools') {
+      navigate('/signin');
+    }
+  }, [userId, location.pathname, navigate]);
 
   const handleRunScheduler = async () => {
     try {
@@ -41,14 +65,37 @@ function App() {
     }
   };
 
+  if (!userId && location.pathname !== '/signin' && location.pathname !== '/free-tools') {
+    return <Outlet />;
+  }
+
   return (
     <div className="app">
       {/* Sidebar Navigation */}
       <nav className="sidebar">
         <div className="sidebar-header">
           <h1>OSINT Platform</h1>
-          <p className="version">v0.1.0</p>
+          <p className="version">v0.1.1</p>
         </div>
+
+        {userId && (
+          <div className="user-section">
+            <p>Logged in as: <strong>{userId}</strong></p>
+            <select
+              value={selectedTargetId || ''}
+              onChange={(e) => selectTarget(e.target.value || null)}
+              className="target-selector"
+            >
+              <option value="">Select a target...</option>
+              {targets.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.username} ({t.platform})
+                </option>
+              ))}
+            </select>
+            <button onClick={logout} className="btn btn-small">Logout</button>
+          </div>
+        )}
 
         <ul className="nav-menu">
           <li>
@@ -65,6 +112,42 @@ function App() {
               className={location.pathname === '/targets' ? 'active' : ''}
             >
               🎯 Targets
+            </Link>
+          </li>
+          {userId && (
+            <>
+              <li>
+                <Link
+                  to="/insights"
+                  className={location.pathname === '/insights' ? 'active' : ''}
+                >
+                  🧠 AI Insights
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/sentiment"
+                  className={location.pathname === '/sentiment' ? 'active' : ''}
+                >
+                  😊 Sentiment
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/credits"
+                  className={location.pathname === '/credits' ? 'active' : ''}
+                >
+                  💳 Credits
+                </Link>
+              </li>
+            </>
+          )}
+          <li>
+            <Link
+              to="/free-tools"
+              className={location.pathname === '/free-tools' ? 'active' : ''}
+            >
+              🎁 Free Tools
             </Link>
           </li>
           <li>

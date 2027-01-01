@@ -18,6 +18,46 @@
   margin-bottom: var(--spacing-xl);
 }
 
+.user-section {
+  background: var(--bg-tertiary);
+  padding: var(--spacing-md);
+  border-radius: var(--radius);
+  margin-bottom: var(--spacing-lg);
+  border: 1px solid var(--border);
+}
+
+.user-section p {
+  margin: 0 0 var(--spacing-sm) 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.user-section strong {
+  color: var(--text-primary);
+}
+
+.target-selector {
+  width: 100%;
+  padding: var(--spacing-sm);
+  margin: var(--spacing-sm) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.target-selector:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.btn-small {
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: 12px;
+}
+
 .sidebar-header h1 {
   font-size: 20px;
   margin-bottom: var(--spacing-sm);

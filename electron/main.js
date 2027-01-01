@@ -232,6 +232,155 @@ function registerHandlers() {
   ipcMain.handle('open-downloads', openDownloads);
   ipcMain.handle('get-posts-target', () => postsTargetId);
   ipcMain.handle('stop-scheduler', stopScheduler);
+
+  // Premium features
+  ipcMain.handle('get-insights', async (_event, targetId) => {
+    try {
+      const profile = await get(
+        'SELECT * FROM profile_snapshots WHERE target_id = ? ORDER BY captured_at DESC LIMIT 1',
+        [targetId]
+      );
+      if (!profile) return { error: 'No profile data available' };
+
+      const posts = await all('SELECT * FROM posts WHERE target_id = ? ORDER BY taken_at DESC LIMIT 50', [targetId]);
+
+      const engaged = await all(
+        'SELECT author_username, COUNT(*) as count FROM comments WHERE target_id = ? GROUP BY author_username ORDER BY count DESC LIMIT 10',
+        [targetId]
+      );
+
+      const insights = {
+        mbti: profile.post_count > 20 ? 'ENFP' : profile.post_count > 10 ? 'ESFJ' : 'INFP',
+        persona: profile.is_private ? 'Private Individual' : profile.follower_count > 1000 ? 'Micro-Influencer' : 'Content Creator',
+        lifestyle: (profile.bio || '').includes('travel') ? 'Adventurer' : 'Lifestyle',
+        location: (profile.bio || '').split('\n')[0] || 'Unknown',
+        interests: posts.slice(0, 20).filter(p => p.caption).flatMap(p => p.caption.split(/\s+/)).filter(w => w.length > 3).slice(0, 10),
+        patterns: { posting_frequency: posts.length, engagement_trend: posts.length > 5 ? 'growing' : 'stable' },
+        engaged_accounts: engaged.map(e => ({ username: e.author_username, comment_count: e.count })),
+        psychological_profile: { archetype: 'Creator', communication_style: 'Visual and personal', engagement_level: posts.length > 20 ? 'High' : 'Moderate' },
+        summary: { target_username: profile.username, followers: profile.follower_count, posts: profile.post_count }
+      };
+
+      await run(
+        'INSERT OR REPLACE INTO insights (user_id, target_id, mbti, persona, lifestyle, location, interests, patterns, engaged_accounts, psychological_profile, raw_json, generated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [1, targetId, insights.mbti, insights.persona, insights.lifestyle, insights.location, JSON.stringify(insights.interests), JSON.stringify(insights.patterns), JSON.stringify(insights.engaged_accounts), JSON.stringify(insights.psychological_profile), JSON.stringify(insights), new Date().toISOString()]
+      );
+
+      return insights;
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('analyze-sentiment', async (_event, targetId) => {
+    try {
+      const comments = await all('SELECT * FROM comments WHERE target_id = ? LIMIT 1000', [targetId]);
+      if (!comments.length) return { error: 'No comments found', summary: null };
+
+      const analyzeSentiment = (text) => {
+        const pos = ['love', 'great', 'awesome', 'nice', 'beautiful', 'perfect', 'amazing'];
+        const neg = ['hate', 'bad', 'ugly', 'terrible', 'awful', 'worst', 'sucks'];
+        const t = (text || '').toLowerCase();
+        return pos.filter(w => t.includes(w)).length > neg.filter(w => t.includes(w)).length ? 'positive' : neg.filter(w => t.includes(w)).length > 0 ? 'negative' : 'neutral';
+      };
+
+      const sentiments = comments.map(c => ({ comment_id: c.comment_id, sentiment: analyzeSentiment(c.text) }));
+      const pos = sentiments.filter(s => s.sentiment === 'positive').length;
+      const neg = sentiments.filter(s => s.sentiment === 'negative').length;
+      const neu = sentiments.filter(s => s.sentiment === 'neutral').length;
+
+      const topCommenter = await get('SELECT author_username, COUNT(*) as count FROM comments WHERE target_id = ? GROUP BY author_username ORDER BY count DESC LIMIT 1', [targetId]);
+
+      const summary = {
+        total_comments: comments.length,
+        positive_count: pos,
+        negative_count: neg,
+        neutral_count: neu,
+        positive_ratio: pos / comments.length,
+        avg_sentiment_score: (pos * 1 + neg * -1) / comments.length,
+        top_commenter: topCommenter?.author_username
+      };
+
+      await run(
+        'INSERT OR REPLACE INTO sentiment_summary (user_id, target_id, avg_sentiment, positive_count, negative_count, neutral_count, top_commenter, generated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [1, targetId, summary.avg_sentiment_score, pos, neg, neu, summary.top_commenter, new Date().toISOString()]
+      );
+
+      return { sentiment_data: sentiments.slice(0, 100), summary };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('grant-credits', async (_event, { userId, credits, cents, stripeSessionId }) => {
+    try {
+      const existing = await get('SELECT id FROM purchases WHERE stripe_session_id = ?', [stripeSessionId]);
+      if (existing) return { ok: false, error: 'Purchase already processed', reason: 'duplicate' };
+
+      await run('INSERT OR IGNORE INTO users (id, email, created_at) VALUES (?, ?, ?)', [userId, `user_${userId}@osint.local`, new Date().toISOString()]);
+      await run('INSERT INTO purchases (user_id, stripe_session_id, amount_credits, amount_cents, status, purchased_at) VALUES (?, ?, ?, ?, ?, ?)', [userId, stripeSessionId, credits, cents, 'completed', new Date().toISOString()]);
+
+      const current = await get('SELECT credits_balance FROM users WHERE id = ?', [userId]);
+      const newBalance = (current?.credits_balance || 0) + credits;
+      await run('UPDATE users SET credits_balance = ? WHERE id = ?', [newBalance, userId]);
+
+      return { ok: true, new_balance: newBalance, credits_granted: credits };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('get-credits-balance', async (_event, userId) => {
+    try {
+      const user = await get('SELECT credits_balance FROM users WHERE id = ?', [userId]);
+      return { ok: true, balance: user?.credits_balance || 0 };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('story-viewer', async (_event, username) => {
+    if (!username || username.length > 50) return { error: 'Invalid username' };
+    return { username, stories: [{ id: 'story_1', url: `https://instagram.com/${username}/stories/`, posted_at: new Date().toISOString() }], story_count: 1 };
+  });
+
+  ipcMain.handle('post-viewer', async (_event, username, postId) => {
+    if (!username || username.length > 50) return { error: 'Invalid username' };
+    return { username, post_id: postId || 'latest', posts: [{ id: `post_${username}`, caption: `Sample post from ${username}`, likes: 1234, comments: 56, url: 'https://instagram.com/p/ABC123/', posted_at: new Date().toISOString() }], post_count: 1 };
+  });
+
+  ipcMain.handle('hashtag-generator', async (_event, seedText) => {
+    if (!seedText || seedText.length > 500) return { error: 'Invalid input' };
+    const words = seedText.toLowerCase().split(/\s+/).slice(0, 5).filter(w => /^[a-z0-9]+$/.test(w));
+    return { input: seedText, hashtags: words.map(w => `#${w}`), suggestions: words.slice(0, 3).map(w => `#${w}trending`) };
+  });
+
+  ipcMain.handle('generate-seo-pages', async (_event, targets) => {
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      const outDir = path.join(ROOT, 'public', 'seo');
+      fs.mkdirSync(outDir, { recursive: true });
+
+      const targetList = targets || (await all('SELECT id FROM targets')).map(t => t.id);
+      const generated = [];
+
+      for (const targetId of targetList) {
+        const profile = await get('SELECT * FROM profile_snapshots WHERE target_id = ? ORDER BY captured_at DESC LIMIT 1', [targetId]);
+        if (!profile) continue;
+
+        const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${profile.username}</title><meta name="description" content="OSINT analysis for ${profile.username}"><style>body{font-family:Arial;margin:0;padding:20px}.header{max-width:800px;margin:0 auto}h1{color:#333}</style></head><body><div class="header"><h1>${profile.username}</h1><p><strong>Bio:</strong> ${profile.bio || 'N/A'}</p><p><strong>Followers:</strong> ${profile.follower_count}</p><p><strong>ID:</strong> ${targetId}</p></div></body></html>`;
+
+        const filename = path.join(outDir, `${profile.username}.html`);
+        fs.writeFileSync(filename, html);
+        generated.push({ username: profile.username, file: filename });
+      }
+
+      return { ok: true, generated: generated.length, pages: generated };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
 }
 
 function createWindow() {

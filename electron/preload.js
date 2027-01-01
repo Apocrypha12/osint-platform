@@ -18,4 +18,13 @@ contextBridge.exposeInMainWorld('api', {
   getPostsTarget: () => ipcRenderer.invoke('get-posts-target'),
   runScheduler: () => ipcRenderer.invoke('run-scheduler'),
   stopScheduler: () => ipcRenderer.invoke('stop-scheduler'),
+  // Premium features
+  getInsights: (targetId) => ipcRenderer.invoke('get-insights', targetId),
+  analyzeSentiment: (targetId) => ipcRenderer.invoke('analyze-sentiment', targetId),
+  grantCredits: (payload) => ipcRenderer.invoke('grant-credits', payload),
+  getCreditsBalance: (userId) => ipcRenderer.invoke('get-credits-balance', userId),
+  storyViewer: (username) => ipcRenderer.invoke('story-viewer', username),
+  postViewer: (username, postId) => ipcRenderer.invoke('post-viewer', username, postId),
+  hashtagGenerator: (seedText) => ipcRenderer.invoke('hashtag-generator', seedText),
+  generateSeoPages: (targets) => ipcRenderer.invoke('generate-seo-pages', targets),
 });

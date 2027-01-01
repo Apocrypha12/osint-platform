@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 const REFRESH_MS = 3000;
 const formatCount = (n) => (n == null || n < 0 ? '—' : n.toLocaleString());
 
-function PostGrid({ targetId, onOpen }) {
+function PostGrid({ targetId, onOpen, onDownload, busy }) {
   const [posts, setPosts] = useState([]);
   const [runningFor, setRunningFor] = useState(null);
   const [message, setMessage] = useState(null);
@@ -55,18 +55,18 @@ function PostGrid({ targetId, onOpen }) {
       {message && <p className="posts-note">{message}</p>}
       <div className="photo-grid">
         {posts.map((post) => (
-          <button
-            key={post.id}
-            className="photo-card"
-            title={post.caption || ''}
-            onClick={() => onOpen(post.url)}
-          >
-            <img src={`media://${post.platform}/${post.post_id}.jpg`} alt={post.caption || 'Post'} loading="lazy" />
-            <span>
-              {new Date(post.taken_at).toLocaleDateString()} · ❤️ {formatCount(post.like_count)} · 💬{' '}
-              {formatCount(post.comment_count)}
-            </span>
-          </button>
+          <div key={post.id} className="photo-card">
+            <button className="photo-open" title={post.caption || ''} onClick={() => onOpen(post.url)}>
+              <img src={`media://${post.platform}/${post.post_id}.jpg`} alt={post.caption || 'Post'} loading="lazy" />
+              <span>
+                {new Date(post.taken_at).toLocaleDateString()} · ❤️ {formatCount(post.like_count)} · 💬{' '}
+                {formatCount(post.comment_count)}
+              </span>
+            </button>
+            <button className="photo-download" disabled={busy} onClick={() => onDownload(post.post_id)}>
+              Download
+            </button>
+          </div>
         ))}
       </div>
     </div>

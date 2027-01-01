@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from db import connect, init_db
+from download_post import download_post
 from scheduler import SerialScheduler
 from registry import get_adapter
 from tracker import FollowerTracker
@@ -88,7 +89,23 @@ def main():
         metavar="TARGET_ID",
         help="Save all posts of one target and exit",
     )
+    parser.add_argument(
+        "--download",
+        nargs=2,
+        metavar=("SHORTCODE", "FOLDER"),
+        help="Download one Instagram post's photos and videos and exit",
+    )
     args = parser.parse_args()
+
+    if args.download:
+        shortcode, folder = args.download
+        try:
+            # the app adds "code:" because a shortcode may start with "-"
+            saved = download_post(shortcode.removeprefix("code:"), Path(folder))
+        except Exception as exc:
+            raise SystemExit(f"Download failed: {exc}")
+        print(f"Saved {len(saved)} file(s) to {saved[0].parent}")
+        return
 
     db_path = Path(args.db)
     init_db(db_path)

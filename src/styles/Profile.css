@@ -94,17 +94,36 @@
 }
 
 .photo-card {
-  padding: 0;
   background: var(--bg-primary);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
+}
+
+.photo-open,
+.photo-download {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
+.photo-download {
+  padding: var(--spacing-sm);
+  border-top: 1px solid var(--border);
+  color: #8fa4ff;
+}
+
+.photo-download:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .photo-card:hover,
-.photo-card:focus-visible {
+.photo-card:focus-within {
   border-color: var(--primary);
 }
 
@@ -121,8 +140,28 @@
   font-size: 12px;
 }
 
-.live-back {
-  margin-bottom: var(--spacing-md);
+.live-action {
+  margin: 0 var(--spacing-md) var(--spacing-md) 0;
+}
+
+.live-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.download-status {
+  position: fixed;
+  right: var(--spacing-lg);
+  bottom: var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  max-width: 600px;
+  padding: var(--spacing-md);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
 }
 
 .instagram-view {

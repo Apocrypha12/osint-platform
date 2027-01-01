@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
+import LiveView from './LiveView';
 import PostGrid from './PostGrid';
 import '../styles/Profile.css';
 
@@ -8,6 +9,8 @@ function Profile() {
   const [profile, setProfile] = useState(null);
   const [openUrl, setOpenUrl] = useState(null);
   const liveView = useRef(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadResult, setDownloadResult] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,6 +34,15 @@ function Profile() {
     setOpenUrl(url);
     liveView.current.scrollIntoView({ behavior: 'smooth' });
   };
+
+  const download = async (start) => {
+    setDownloading(true);
+    setDownloadResult(null);
+    setDownloadResult(await start());
+    setDownloading(false);
+  };
+  const downloadPost = (code) => download(() => window.api.downloadPost(code));
+  const downloadStory = (url) => download(() => window.api.downloadStory(url));
 
   if (loading) {
     return <div className="profile loading">Loading profile...</div>;
@@ -66,19 +78,31 @@ function Profile() {
 
       {profile.platform === 'instagram' && (
         <>
-          <PostGrid targetId={Number(id)} onOpen={openPost} />
+          <PostGrid targetId={Number(id)} onOpen={openPost} onDownload={downloadPost} busy={downloading} />
           <div ref={liveView}>
             {openUrl && (
-              <button className="btn btn-primary live-back" onClick={() => setOpenUrl(null)}>
+              <button className="btn btn-primary live-action" onClick={() => setOpenUrl(null)}>
                 Back to full profile
               </button>
             )}
-            <webview
-              className="instagram-view"
-              src={openUrl || `https://www.instagram.com/${encodeURIComponent(profile.username)}/`}
-              partition="persist:instagram"
+            <LiveView
+              url={openUrl || `https://www.instagram.com/${encodeURIComponent(profile.username)}/`}
+              onDownloadPost={downloadPost}
+              onDownloadStory={downloadStory}
+              busy={downloading}
             />
           </div>
+          {(downloading || downloadResult) && (
+            <div className="download-status" role="status">
+              <span>{downloading ? 'Downloading…' : downloadResult.output}</span>
+              {downloadResult?.ok && (
+                <button className="btn btn-primary" onClick={() => window.api.openDownloads()}>Open folder</button>
+              )}
+              {downloadResult && (
+                <button className="btn" onClick={() => setDownloadResult(null)}>Close</button>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>

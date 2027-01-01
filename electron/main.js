@@ -1,9 +1,10 @@
-const { app, BrowserWindow, ipcMain, net, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, net, protocol, session, shell } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const sqlite3 = require('sqlite3');
+const { downloadStory } = require('./stories');
 
 const ROOT = path.join(__dirname, '..');
 const DB_PATH = path.join(ROOT, 'osint.db');
@@ -93,6 +94,36 @@ async function fetchPosts(targetId) {
   }
 }
 
+const downloadsDir = () => path.join(app.getPath('downloads'), 'OSINT Platform');
+
+function downloadPost(shortcode) {
+  if (!/^[\w-]+$/.test(shortcode)) return { ok: false, output: 'Not a valid post.' };
+  return new Promise((resolve) => {
+    execFile(
+      SCHEDULER_PATH,
+      ['--download', `code:${shortcode}`, downloadsDir()],
+      { cwd: ROOT, windowsHide: true },
+      (err, stdout, stderr) => resolve({ ok: !err, output: (stdout || stderr || err.message).trim() })
+    );
+  });
+}
+
+async function downloadOpenStory(url) {
+  try {
+    const { count, folder } = await downloadStory(
+      session.fromPartition('persist:instagram'), url, downloadsDir()
+    );
+    return { ok: true, output: `Saved ${count} file(s) to ${folder}` };
+  } catch (err) {
+    return { ok: false, output: `Download failed: ${err.message}` };
+  }
+}
+
+function openDownloads() {
+  fs.mkdirSync(downloadsDir(), { recursive: true });
+  return shell.openPath(downloadsDir());
+}
+
 // media://instagram/<post id>.jpg -> media/instagram/<post id>.jpg
 function serveMedia(request) {
   const { hostname, pathname } = new URL(request.url);
@@ -177,6 +208,9 @@ function registerHandlers() {
 
   ipcMain.handle('run-scheduler', () => runScheduler(['--once']));
   ipcMain.handle('fetch-posts', (_event, targetId) => fetchPosts(targetId));
+  ipcMain.handle('download-post', (_event, shortcode) => downloadPost(shortcode));
+  ipcMain.handle('download-story', (_event, url) => downloadOpenStory(url));
+  ipcMain.handle('open-downloads', openDownloads);
   ipcMain.handle('get-posts-target', () => postsTargetId);
   ipcMain.handle('stop-scheduler', stopScheduler);
 }

@@ -14,7 +14,7 @@ let db;
 let schedulerProcess = null;
 let postsTargetId = null;
 
-protocol.registerSchemesAsPrivileged([{ scheme: 'media', privileges: { standard: true, secure: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'media', privileges: { standard: true, secure: true, stream: true } }]);
 
 const run = (sql, params = []) =>
   new Promise((resolve, reject) => {
@@ -124,13 +124,15 @@ function openDownloads() {
   return shell.openPath(downloadsDir());
 }
 
-// media://instagram/<post id>.jpg -> media/instagram/<post id>.jpg
+// media://instagram/<file> -> media/instagram/<file>
 function serveMedia(request) {
   const { hostname, pathname } = new URL(request.url);
-  if (!/^[a-z]+$/.test(hostname) || !/^\/[\w-]+\.jpg$/.test(pathname)) {
+  if (!/^[a-z]+$/.test(hostname) || !/^\/[\w-]+\.(jpg|mp4)$/.test(pathname)) {
     return new Response(null, { status: 404 });
   }
-  return net.fetch(pathToFileURL(path.join(ROOT, 'media', hostname, pathname)).toString());
+  return net.fetch(pathToFileURL(path.join(ROOT, 'media', hostname, pathname)).toString(), {
+    headers: request.headers,
+  });
 }
 
 function registerHandlers() {

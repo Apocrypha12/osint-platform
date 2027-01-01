@@ -25,6 +25,8 @@ class InstagramAdapter(PlatformAdapter):
 
     def get_posts(self, profile: Profile, limit: int = None) -> Iterator[Post]:
         """Yield posts newest first (pinned posts lead). Each one costs a request."""
+        from download_post import media_items
+
         for post in self._load(profile.username).get_posts():
             yield Post(
                 post_id=post.shortcode,
@@ -33,7 +35,8 @@ class InstagramAdapter(PlatformAdapter):
                 taken_at=post.date_utc.replace(tzinfo=timezone.utc),
                 like_count=post.likes,
                 comment_count=post.comments,
-                media_urls=[post.url],
+                media_urls=[url for _, url in media_items(post)],
+                cover_url=post.url,
                 is_pinned=post.is_pinned,
             )
 

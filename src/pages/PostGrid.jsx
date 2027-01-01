@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import PostViewer from './PostViewer';
 
 const REFRESH_MS = 3000;
 const formatCount = (n) => (n == null || n < 0 ? '—' : n.toLocaleString());
+
+const savedFiles = (post) => JSON.parse(post.media_urls || '[]');
 
 function PostGrid({ targetId, onOpen, onDownload, busy }) {
   const [posts, setPosts] = useState([]);
   const [runningFor, setRunningFor] = useState(null);
   const [message, setMessage] = useState(null);
+  const [viewing, setViewing] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -56,8 +60,9 @@ function PostGrid({ targetId, onOpen, onDownload, busy }) {
       <div className="photo-grid">
         {posts.map((post) => (
           <div key={post.id} className="photo-card">
-            <button className="photo-open" title={post.caption || ''} onClick={() => onOpen(post.url)}>
+            <button className="photo-open" title={post.caption || ''} onClick={() => (savedFiles(post).length ? setViewing(post) : onOpen(post.url))}>
               <img src={`media://${post.platform}/${post.post_id}.jpg`} alt={post.caption || 'Post'} loading="lazy" />
+              {savedFiles(post).length > 1 && <em className="photo-count">{savedFiles(post).length}</em>}
               <span>
                 {new Date(post.taken_at).toLocaleDateString()} · ❤️ {formatCount(post.like_count)} · 💬{' '}
                 {formatCount(post.comment_count)}
@@ -69,6 +74,20 @@ function PostGrid({ targetId, onOpen, onDownload, busy }) {
           </div>
         ))}
       </div>
+      {viewing && (
+        <PostViewer
+          key={viewing.id}
+          post={viewing}
+          files={savedFiles(viewing)}
+          busy={busy}
+          onClose={() => setViewing(null)}
+          onDownload={onDownload}
+          onOpenLive={() => {
+            setViewing(null);
+            onOpen(viewing.url);
+          }}
+        />
+      )}
     </div>
   );
 }

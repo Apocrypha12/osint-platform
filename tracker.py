@@ -262,7 +262,8 @@ class FollowerTracker:
     def poll_posts(self) -> dict:
         """Save every post, one commit each so progress survives an interruption.
 
-        Once a full pass has finished, later runs stop at the first post already saved.
+        Once a full pass has finished and every post has its media, later runs stop at
+        the first post already saved. posts.media_urls lists the saved files.
         """
         conn = connect(self.db_path)
         target_id = conn.execute(
@@ -273,24 +274,35 @@ class FollowerTracker:
             "SELECT 1 FROM scrape_runs WHERE target_id=? AND kind='posts' AND status='ok'",
             (target_id,),
         ).fetchone() is not None
+        has_all_media = conn.execute(
+            "SELECT 1 FROM posts WHERE target_id=? AND media_urls IS NULL", (target_id,)
+        ).fetchone() is None
         run_id = self._start_run(conn, target_id, "posts")
         conn.commit()
         seen = new = 0
         try:
             profile = Profile(platform=self.platform, user_id=None, username=self.username)
             for post in self.adapter.get_posts(profile):
-                known = conn.execute(
-                    "SELECT 1 FROM posts WHERE platform=? AND post_id=?",
+                row = conn.execute(
+                    "SELECT media_urls FROM posts WHERE platform=? AND post_id=?",
                     (self.platform, post.post_id),
-                ).fetchone() is not None
-                self._save_picture(post)
+                ).fetchone()
+                known = row is not None
+                files = json.loads(row["media_urls"]) if known and row["media_urls"] else None
+                if files is None:
+                    files = self._save_media(post)
                 self._record_posts(
                     conn, target_id, [post], source="feed", event="new_post", baseline=not caught_up
                 )
+                if files is not None:
+                    conn.execute(
+                        "UPDATE posts SET media_urls=? WHERE platform=? AND post_id=?",
+                        (json.dumps(files), self.platform, post.post_id),
+                    )
                 conn.commit()
                 seen += 1
                 new += not known
-                if caught_up and known and not post.is_pinned:
+                if caught_up and has_all_media and known and not post.is_pinned:
                     break
             self._finish_run(conn, run_id, "ok", new)
             conn.commit()
@@ -302,19 +314,34 @@ class FollowerTracker:
         finally:
             conn.close()
 
-    def _save_picture(self, post) -> None:
-        """Keep a local copy, because the platform's image links expire."""
-        path = Path(self.db_path).parent / "media" / self.platform / f"{post.post_id}.jpg"
-        if path.exists() or not post.media_urls:
-            return
+    def _save_media(self, post) -> list[str] | None:
+        """Keep local copies, because the platform's links expire.
+
+        Returns the file names, or None if any download failed so a later run retries.
+        """
+        folder = Path(self.db_path).parent / "media" / self.platform
+        folder.mkdir(parents=True, exist_ok=True)
+        files = []
         try:
-            response = requests.get(post.media_urls[0], timeout=30)
-            response.raise_for_status()
+            cover = folder / f"{post.post_id}.jpg"
+            if post.cover_url and not cover.exists():
+                cover.write_bytes(self._get(post.cover_url).content)
+            for number, url in enumerate(post.media_urls or [], 1):
+                response = self._get(url)
+                is_video = response.headers["content-type"].startswith("video/")
+                name = f"{post.post_id}_{number}.{'mp4' if is_video else 'jpg'}"
+                (folder / name).write_bytes(response.content)
+                files.append(name)
         except requests.RequestException as e:
-            print(f"  Picture for {post.post_id} not saved: {e}")
-            return
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(response.content)
+            print(f"  Media for {post.post_id} not saved: {e}")
+            return None
+        return files
+
+    @staticmethod
+    def _get(url: str) -> requests.Response:
+        response = requests.get(url, timeout=120)
+        response.raise_for_status()
+        return response
 
     # -- collab posts -------------------------------------------------------
     def poll_collab(self) -> dict:

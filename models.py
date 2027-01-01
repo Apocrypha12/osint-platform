@@ -31,6 +31,7 @@ class Post:
     like_count: Optional[int] = None
     comment_count: Optional[int] = None
     media_urls: list[str] = None
+    cover_url: Optional[str] = None
     is_pinned: bool = False
 
 

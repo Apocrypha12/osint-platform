@@ -1,10 +1,11 @@
-const { app, BrowserWindow, ipcMain, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, net, protocol, session, shell, webContents } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const sqlite3 = require('sqlite3');
 const { getComments } = require('./comments');
+const { createInstagram } = require('./instagram');
 const { downloadStory } = require('./stories');
 
 const ROOT = path.join(__dirname, '..');
@@ -95,6 +96,13 @@ async function fetchPosts(targetId) {
   }
 }
 
+const findInstagramPage = () =>
+  webContents
+    .getAllWebContents()
+    .find((c) => c.getType() === 'webview' && c.getURL().startsWith('https://www.instagram.com/'));
+
+const instagram = () => createInstagram(session.fromPartition('persist:instagram'), findInstagramPage);
+
 const downloadsDir = () => path.join(app.getPath('downloads'), 'OSINT Platform');
 
 function downloadPost(shortcode) {
@@ -111,9 +119,7 @@ function downloadPost(shortcode) {
 
 async function downloadOpenStory(url) {
   try {
-    const { count, folder } = await downloadStory(
-      session.fromPartition('persist:instagram'), url, downloadsDir()
-    );
+    const { count, folder } = await downloadStory(instagram(), url, downloadsDir());
     return { ok: true, output: `Saved ${count} file(s) to ${folder}` };
   } catch (err) {
     return { ok: false, output: `Download failed: ${err.message}` };
@@ -122,7 +128,7 @@ async function downloadOpenStory(url) {
 
 async function loadComments(shortcode, cursor) {
   try {
-    const page = await getComments(session.fromPartition('persist:instagram'), shortcode, cursor);
+    const page = await getComments(instagram(), shortcode, cursor);
     return { ok: true, ...page };
   } catch (err) {
     return { ok: false, error: err.message };

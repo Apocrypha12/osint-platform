@@ -1,5 +1,3 @@
-const { getJson } = require('./stories');
-
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 // A shortcode is the post's numeric id written in base 64.
@@ -17,10 +15,10 @@ const toComment = (c) => ({
   time: c.created_at * 1000,
 });
 
-async function getComments(session, shortcode, cursor) {
+async function getComments(instagram, shortcode, cursor) {
   const query = new URLSearchParams({ can_support_threading: 'true', permalink_enabled: 'false' });
   if (cursor) query.set('min_id', cursor);
-  const data = await getJson(session, `media/${mediaId(shortcode)}/comments/?${query}`);
+  const data = await instagram.getJson(`media/${mediaId(shortcode)}/comments/?${query}`);
   return {
     comments: (data.comments || []).map(toComment),
     next: (data.has_more_headload_comments && data.next_min_id) || null,

@@ -111,9 +111,11 @@ function Profile() {
 
       {profile.platform === 'instagram' && (
         <>
-          <HikerStories targetId={Number(id)} />
-          <UsernameSearch username={profile.username} />
-          <DossierSearch username={profile.username} displayName={profile.display_name} />
+          <div className="profile-tools">
+            <HikerStories targetId={Number(id)} />
+            <UsernameSearch username={profile.username} />
+            <DossierSearch username={profile.username} displayName={profile.display_name} />
+          </div>
           <PostAnalysis targetId={Number(id)} />
           <PostGrid targetId={Number(id)} owner={owner}onOpen={openLive} onDownload={downloadPost} busy={downloading} />
           <div ref={liveView}>

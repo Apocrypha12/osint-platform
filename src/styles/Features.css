@@ -6,7 +6,7 @@
 }
 
 .feature a {
-  color: #8fa4ff;
+  color: var(--link);
 }
 
 .feature h3 {

@@ -172,7 +172,7 @@ export default function ToolsPage() {
       )}
 
       {result && (
-        <div className="border rounded-lg p-6 bg-white">
+        <div className="border rounded-lg p-6 bg-gray-50">
           <h3 className="font-semibold mb-4">Result</h3>
           {result.story && (
             <LiveView key={result.story} url={`https://www.instagram.com/stories/${encodeURIComponent(result.story)}/`}

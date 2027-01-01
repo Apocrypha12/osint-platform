@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 
-const box = { border: '1px solid #e5e7eb', borderRadius: '6px', padding: '12px', marginBottom: '16px' };
-const button = { fontSize: '13px', padding: '4px 10px', marginRight: '6px' };
 
 export default function Cases() {
   const [cases, setCases] = useState([]);
@@ -62,56 +60,58 @@ export default function Cases() {
   const addable = allTargets.filter((t) => !inCase.has(t.id));
 
   return (
-    <div>
-      <h1 style={{ fontSize: '22px', fontWeight: 'bold', marginBottom: '12px' }}>Cases</h1>
-      {error && <p style={{ color: 'red' }} role="alert">{error}</p>}
-      {message && <p style={{ color: '#065f46' }} role="status">{message}</p>}
+    <div className="ig cases">
+      <h2 className="page-title">Cases</h2>
+      {error && <p className="ig-error" role="alert">{error}</p>}
+      {message && <p style={{ color: 'var(--success)' }} role="status">{message}</p>}
 
-      <div style={box}>
-        <h2 style={{ fontWeight: 'bold', marginBottom: '8px' }}>New case</h2>
-        <input placeholder="Case name" value={name} onChange={(e) => setName(e.target.value)} />{' '}
-        <input placeholder="Description (optional)" value={description}
-          onChange={(e) => setDescription(e.target.value)} style={{ width: '320px' }} />{' '}
-        <button style={button} onClick={create} disabled={!name.trim()}>Create case</button>
+      <div className="panel">
+        <h3>New case</h3>
+        <div className="ig-add">
+        <input aria-label="Case name" placeholder="Case name" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="grow" aria-label="Description" placeholder="Description (optional)" value={description}
+          onChange={(e) => setDescription(e.target.value)} />
+        <button className="ig-btn primary" onClick={create} disabled={!name.trim()}>Create case</button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-        <div style={{ ...box, flex: 1 }}>
-          <h2 style={{ fontWeight: 'bold', marginBottom: '8px' }}>All cases</h2>
-          {cases.length === 0 && <p style={{ color: '#9ca3af' }}>No cases yet.</p>}
-          <ul>
+        <div className="panel" style={{ flex: 1 }}>
+          <h3>All cases</h3>
+          {cases.length === 0 && <p style={{ color: 'var(--text-tertiary)' }}>No cases yet.</p>}
+          <ul style={{ listStyle: 'none' }}>
             {cases.map((c) => (
               <li key={c.id} style={{ marginBottom: '6px' }}>
                 <button
                   onClick={() => run(() => loadDetail(c.id))}
-                  style={{ ...button, fontWeight: selected?.case.id === c.id ? 'bold' : 'normal' }}
+                  className={`ig-btn ${selected?.case.id === c.id ? 'primary' : ''}`}
                 >
                   {c.name}
                 </button>
-                <span style={{ color: '#6b7280', fontSize: '12px' }}>{c.target_count} target(s)</span>
+                <span className="ig-muted"> {c.target_count} target(s)</span>
               </li>
             ))}
           </ul>
         </div>
 
         {selected && (
-          <div style={{ ...box, flex: 2 }}>
-            <h2 style={{ fontWeight: 'bold' }}>{selected.case.name}</h2>
-            {selected.case.description && <p style={{ color: '#4b5563' }}>{selected.case.description}</p>}
+          <div className="panel" style={{ flex: 2 }}>
+            <h3>{selected.case.name}</h3>
+            {selected.case.description && <p style={{ color: 'var(--text-secondary)' }}>{selected.case.description}</p>}
 
             <div style={{ margin: '12px 0' }}>
-              <select value={pick} onChange={(e) => setPick(e.target.value)}>
+              <select aria-label="Target to add" value={pick} onChange={(e) => setPick(e.target.value)}>
                 <option value="">Add a target…</option>
                 {addable.map((t) => (
                   <option key={t.id} value={t.id}>{t.platform}: {t.username}</option>
                 ))}
               </select>{' '}
-              <button style={button} onClick={addTarget} disabled={!pick}>Add to case</button>
+              <button className="ig-btn" onClick={addTarget} disabled={!pick}>Add to case</button>
             </div>
 
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ backgroundColor: '#f9fafb', textAlign: 'left' }}>
+                <tr style={{ backgroundColor: 'var(--bg-tertiary)', textAlign: 'left' }}>
                   <th style={{ padding: '6px' }}>Username</th>
                   <th style={{ padding: '6px' }}>Status</th>
                   <th style={{ padding: '6px' }}></th>
@@ -119,22 +119,22 @@ export default function Cases() {
               </thead>
               <tbody>
                 {selected.targets.map((t) => (
-                  <tr key={t.id} style={{ borderTop: '1px solid #e5e7eb' }}>
+                  <tr key={t.id} style={{ borderTop: '1px solid var(--border)' }}>
                     <td style={{ padding: '6px' }}>{t.platform}: {t.username}</td>
                     <td style={{ padding: '6px' }}>{t.status || 'active'}</td>
                     <td style={{ padding: '6px' }}>
-                      <button style={button} onClick={() => removeTarget(t.id)}>Remove</button>
+                      <button className="ig-btn" onClick={() => removeTarget(t.id)}>Remove</button>
                     </td>
                   </tr>
                 ))}
                 {selected.targets.length === 0 && (
-                  <tr><td colSpan={3} style={{ padding: '12px', color: '#9ca3af' }}>No targets in this case yet.</td></tr>
+                  <tr><td colSpan={3} style={{ padding: '12px', color: 'var(--text-tertiary)' }}>No targets in this case yet.</td></tr>
                 )}
               </tbody>
             </table>
 
             <div style={{ marginTop: '12px' }}>
-              <button style={button} onClick={exportZip}>Export zip</button>
+              <button className="ig-btn" onClick={exportZip}>Export zip</button>
             </div>
           </div>
         )}

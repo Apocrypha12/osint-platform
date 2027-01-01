@@ -469,3 +469,52 @@
   border-color: #262626;
   border-radius: 8px;
 }
+
+.cases .panel {
+  margin-bottom: 16px;
+}
+
+.cases h3 {
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+.cases .ig-add {
+  margin-bottom: 0;
+}
+
+/* Profile tools */
+.profile-tools > section {
+  margin: 0 0 12px !important;
+}
+
+/* Lookups */
+.lookup {
+  margin-bottom: 16px;
+}
+
+.lookup h3 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.lookup > section {
+  margin: 16px 0 0 !important;
+}
+
+.lookup .ig-add {
+  margin-bottom: 0;
+}
+
+.lookup .ig-add + * {
+  margin-top: 16px;
+}
+
+.lookup input,
+.lookup select {
+  background: #000;
+}
+
+.posts-note {
+  overflow-wrap: anywhere;
+}

@@ -9,7 +9,7 @@ function Sparkline({ points, width = 80, height = 20 }) {
     .join(' ')
   const first = points[0].pct
   const last = points[points.length - 1].pct
-  const stroke = last >= first ? '#059669' : '#dc2626'
+  const stroke = last >= first ? '#58c322' : '#ff6b6b'
   return (
     <svg width={width} height={height} className="overflow-visible">
       <path d={d} fill="none" stroke={stroke} strokeWidth="1.5" />

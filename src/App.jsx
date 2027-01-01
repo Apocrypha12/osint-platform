@@ -1,8 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import CreditBadge from './components/CreditBadge';
+import NavIcon from './components/NavIcon';
 import { useUser } from './pages/featureHooks';
 import './styles/App.css';
+
+const NAV = [
+  ['Monitor', [
+    ['/', 'dashboard', 'Dashboard'],
+    ['/targets', 'targets', 'Targets'],
+    ['/follows', 'follows', 'Follows'],
+    ['/downloads', 'downloads', 'Downloads'],
+  ]],
+  ['Investigate', [
+    ['/lookups', 'lookups', 'Lookups'],
+    ['/cases', 'cases', 'Cases'],
+    ['/tools', 'tools', 'Free Tools'],
+  ]],
+  ['Analyze', [
+    ['/insights', 'insights', 'AI Insights'],
+    ['/sentiment', 'sentiment', 'Sentiment'],
+  ]],
+  ['Account', [
+    ['/credits', 'credits', 'Credits'],
+    ['/settings', 'settings', 'Settings'],
+  ]],
+];
+
+const isActive = (path, to) => path === to || (to === '/targets' && path.startsWith('/profile/'));
 
 function App() {
   const location = useLocation();
@@ -80,88 +105,18 @@ function App() {
           <p className="version">v0.1.0</p>
         </div>
 
-        <ul className="nav-menu">
-          <li>
-            <Link
-              to="/"
-              className={location.pathname === '/' ? 'active' : ''}
-            >
-              📊 Dashboard
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/targets"
-              className={location.pathname === '/targets' ? 'active' : ''}
-            >
-              🎯 Targets
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/cases"
-              className={location.pathname === '/cases' ? 'active' : ''}
-            >
-              📁 Cases
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/follows"
-              className={location.pathname === '/follows' ? 'active' : ''}
-            >
-              👥 Follows
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/downloads"
-              className={location.pathname === '/downloads' ? 'active' : ''}
-            >
-              ⬇️ Downloads
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/insights"
-              className={location.pathname === '/insights' ? 'active' : ''}
-            >
-              ✨ AI Insights
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/sentiment"
-              className={location.pathname === '/sentiment' ? 'active' : ''}
-            >
-              💬 Sentiment
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/credits"
-              className={location.pathname === '/credits' ? 'active' : ''}
-            >
-              💳 Credits
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/tools"
-              className={location.pathname === '/tools' ? 'active' : ''}
-            >
-              🔧 Free Tools
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/settings"
-              className={location.pathname === '/settings' ? 'active' : ''}
-            >
-              ⚙️ Settings
-            </Link>
-          </li>
-        </ul>
+        <div className="nav-menu">
+          {NAV.map(([group, links]) => (
+            <div className="nav-group" key={group}>
+              <p>{group}</p>
+              {links.map(([to, icon, label]) => (
+                <Link key={to} to={to} title={label} className={isActive(location.pathname, to) ? 'active' : ''}>
+                  <NavIcon name={icon} /> {label}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
 
         <div className="sidebar-footer">
           {isSchedulerRunning ? (
@@ -169,14 +124,14 @@ function App() {
               className="btn btn-danger"
               onClick={handleStopScheduler}
             >
-              ⏹️ Stop Scheduler
+              Stop scheduler
             </button>
           ) : (
             <button
               className="btn btn-primary"
               onClick={handleRunScheduler}
             >
-              ▶️ Run Scheduler
+              Run scheduler
             </button>
           )}
         </div>
@@ -184,17 +139,17 @@ function App() {
 
       {/* Main Content */}
       <main className="main-content">
-        {currentUser && <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid #e5e7eb', gap: '16px' }}>
+        {currentUser && <div className="top-bar">
           <CreditBadge userId={currentUser} />
         </div>}
 
         {schedulerResult && (
-          <div style={{ marginBottom: 20 }}>
-            <strong>{schedulerResult.ok ? 'Scheduler finished' : 'Scheduler failed'}</strong>{' '}
-            <button onClick={() => setSchedulerResult(null)}>Dismiss</button>
-            <pre style={{ whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto' }}>
-              {schedulerResult.output}
-            </pre>
+          <div className="panel scheduler-result" role="status">
+            <div>
+              <strong>{schedulerResult.ok ? 'Scheduler finished' : 'Scheduler failed'}</strong>
+              <button className="ig-btn" onClick={() => setSchedulerResult(null)}>Dismiss</button>
+            </div>
+            <pre>{schedulerResult.output}</pre>
           </div>
         )}
         <Outlet />

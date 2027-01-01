@@ -3,17 +3,18 @@
 /* :where() keeps these rules weaker than the utility classes on the pages. */
 @layer base {
   :where(.feature-panel) {
-    background: #ffffff;
-    color: #1f2937;
-    border-radius: var(--radius);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
   }
 
   :where(.feature-panel) :where(*, *::before, *::after) {
-    border: 0 solid #e5e7eb;
+    border: 0 solid var(--border);
   }
 
   :where(.feature-panel) button {
-    border: 0 solid #e5e7eb;
+    border: 0 solid var(--border);
     font: inherit;
     color: inherit;
     cursor: pointer;
@@ -21,12 +22,12 @@
 
   :where(.feature-panel) input,
   :where(.feature-panel) select {
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--border-strong);
     border-radius: 4px;
     padding: 8px 12px;
     margin-left: 8px;
-    background: #ffffff;
-    color: #1f2937;
+    background: var(--bg-primary);
+    color: var(--text-primary);
     font: inherit;
   }
 

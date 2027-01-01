@@ -1,54 +1,118 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import InstagramAvatar from '../components/InstagramAvatar';
+import '../styles/Instagram.css';
 import '../styles/Dashboard.css';
 
 const REFRESH_MS = 30000;
+const DAY_MS = 86400000;
 const formatDay = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const formatClock = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const formatTime = (value) => new Date(value).toLocaleString();
 const formatCount = (n) => (n == null ? '—' : n.toLocaleString());
-const formatCard = (n) =>
-  n >= 10000000
-    ? n.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 })
-    : formatCount(n);
 
-function formatChange(current, previous) {
-  if (current == null || previous == null) return '—';
-  const change = current - previous;
-  return change > 0 ? `+${change.toLocaleString()}` : change.toLocaleString();
+function formatAgo(value) {
+  const minutes = Math.round((Date.now() - new Date(value)) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1440) return `${Math.round(minutes / 60)} h ago`;
+  return formatDay(value);
 }
 
 function groupByTarget(snapshots) {
-  const accounts = new Map();
+  const history = new Map();
   for (const s of snapshots) {
-    if (!accounts.has(s.target_id)) {
-      accounts.set(s.target_id, { id: s.target_id, name: `${s.platform}: ${s.username}`, points: [] });
-    }
-    accounts.get(s.target_id).points.push({ time: Date.parse(s.captured_at), followers: s.follower_count });
+    if (s.follower_count == null) continue;
+    if (!history.has(s.target_id)) history.set(s.target_id, []);
+    history.get(s.target_id).push({ time: Date.parse(s.captured_at), followers: s.follower_count });
   }
-  return [...accounts.values()];
+  return history;
+}
+
+function toAccount(target, points = []) {
+  const last = points[points.length - 1];
+  const since = (n) => (points.length > 1 ? last.followers - points[n < 0 ? points.length + n : n].followers : null);
+  return { ...target, points, last, change: since(-2), total: since(0) };
+}
+
+function Change({ value }) {
+  if (value == null) return <span className="muted">—</span>;
+  if (value === 0) return <span className="muted">0</span>;
+  return (
+    <span className={value > 0 ? 'up' : 'down'}>
+      {value > 0 ? '▲' : '▼'} {Math.abs(value).toLocaleString()}
+    </span>
+  );
+}
+
+function FollowerChart({ account }) {
+  const { points } = account;
+  const sameDay = points[points.length - 1].time - points[0].time < 2 * DAY_MS;
+  return (
+    <ResponsiveContainer width="100%" height={250}>
+      <LineChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+        <CartesianGrid stroke="#262626" vertical={false} />
+        <XAxis
+          dataKey="time"
+          type="number"
+          scale="time"
+          domain={['dataMin', 'dataMax']}
+          tickFormatter={sameDay ? formatClock : formatDay}
+          minTickGap={48}
+          stroke="#363636"
+          tick={{ fill: '#a8a8a8', fontSize: 12 }}
+          tickLine={false}
+        />
+        <YAxis
+          domain={['auto', 'auto']}
+          allowDecimals={false}
+          tickFormatter={formatCount}
+          width={70}
+          tick={{ fill: '#a8a8a8', fontSize: 12 }}
+          axisLine={false}
+          tickLine={false}
+        />
+        <Tooltip
+          labelFormatter={formatTime}
+          formatter={(value) => [formatCount(value), 'Followers']}
+          cursor={{ stroke: '#4a4a4a' }}
+          contentStyle={{ background: '#1a1a1a', border: '1px solid #363636', borderRadius: 8 }}
+          itemStyle={{ color: '#f5f5f5' }}
+        />
+        <Line
+          type="linear"
+          dataKey="followers"
+          stroke="#0095f6"
+          strokeWidth={2}
+          dot={points.length <= 30 ? { r: 4, fill: '#0095f6', stroke: '#121212', strokeWidth: 2 } : false}
+          activeDot={{ r: 6, stroke: '#121212', strokeWidth: 2 }}
+          isAnimationActive={false}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  );
 }
 
 function Dashboard() {
-  const [stats, setStats] = useState(null);
-  const [accounts, setAccounts] = useState([]);
-  const [activity, setActivity] = useState([]);
+  const [data, setData] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
-  const [updatedAt, setUpdatedAt] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [newStats, snapshots, newActivity] = await Promise.all([
+        const [stats, snapshots, activity, targets] = await Promise.all([
           window.api.getStats(),
           window.api.getFollowerHistory(),
           window.api.getActivity(),
+          window.api.getTargets(),
         ]);
-        setStats(newStats);
-        setAccounts(groupByTarget(snapshots));
-        setActivity(newActivity);
-        setUpdatedAt(new Date());
+        const history = groupByTarget(snapshots);
+        const accounts = targets
+          .map((t) => toAccount(t, history.get(t.id)))
+          .sort((a, b) => (b.last?.followers ?? -1) - (a.last?.followers ?? -1));
+        setData({ stats, activity, accounts });
         setError(null);
       } catch (err) {
         setError(err.message);
@@ -59,155 +123,132 @@ function Dashboard() {
     return () => clearInterval(timer);
   }, []);
 
-  const selected = accounts.find((a) => a.id === selectedId) || accounts[0];
-  const points = selected ? selected.points.filter((p) => p.followers != null) : [];
-  const cards = [
-    ['🎯', 'Targets', stats?.totalTargets],
-    ['👤', 'Profiles', stats?.totalProfiles],
-    ['📝', 'Saved posts', stats?.totalPosts],
-    ['👥', 'Followers', stats?.totalFollowers],
-  ];
+  const { stats, activity = [], accounts = [] } = data || {};
+  const charted = accounts.filter((a) => a.last);
+  const selected = charted.find((a) => a.id === selectedId) || charted[0];
+  const compared = accounts.filter((a) => a.total != null);
+  const total = compared.length ? compared.reduce((sum, a) => sum + a.total, 0) : null;
+  const active = accounts.filter((a) => (a.status || 'active') === 'active').length;
+  const failed = activity.filter((run) => run.status !== 'ok').length;
+  const mixed = new Set(accounts.map((a) => a.platform)).size > 1;
 
   return (
     <div className="dashboard">
       <div className="header">
-        <h2>Dashboard</h2>
-        {updatedAt && <p className="last-updated">Last updated: {updatedAt.toLocaleTimeString()}</p>}
+        <h2 className="page-title">Dashboard</h2>
+        {stats?.lastPoll && (
+          <p className="muted" title={formatTime(stats.lastPoll)}>Last check {formatAgo(stats.lastPoll)}</p>
+        )}
       </div>
 
-      {error && <p role="alert">Could not load the dashboard: {error}</p>}
+      {error && <p className="ig-error" role="alert">Could not load the dashboard: {error}</p>}
 
-      <div className="stats-grid">
-        {cards.map(([icon, label, value]) => (
-          <div className="stat-card" key={label}>
-            <div className="stat-icon">{icon}</div>
-            <div className="stat-content">
-              <h3>{label}</h3>
-              <p className="stat-value">{formatCard(value)}</p>
-            </div>
-          </div>
-        ))}
+      <div className="stats-grid panel">
+        <div>
+          <h3>Followers, all targets</h3>
+          <p className="stat-value">{formatCount(stats?.totalFollowers)}</p>
+          <small>{total == null ? 'Changes show after a second check' : <><Change value={total} /> since first check</>}</small>
+        </div>
+        <div>
+          <h3>Targets</h3>
+          <p className="stat-value">{formatCount(stats?.totalTargets)}</p>
+          <small>{data && `${active} active`}</small>
+        </div>
+        <div>
+          <h3>Saved posts</h3>
+          <p className="stat-value">{formatCount(stats?.totalPosts)}</p>
+          <small>{data && `from ${accounts.filter((a) => a.saved_posts > 0).length} targets`}</small>
+        </div>
+        <div>
+          <h3>Failed checks</h3>
+          <p className="stat-value">{data ? failed : '—'}</p>
+          <small>{data && `in the last ${activity.length}`}</small>
+        </div>
       </div>
 
-      <div className="charts-section">
-        <div className="chart-container">
-          <div className="chart-title">
+      <div className="dashboard-row">
+        <section className="panel">
+          <div className="panel-title">
             <h3>Follower history</h3>
-            {accounts.length > 1 && (
-              <select
-                aria-label="Account"
-                value={selected.id}
-                onChange={(e) => setSelectedId(Number(e.target.value))}
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
+            {charted.length > 1 && (
+              <select aria-label="Account" value={selected.id} onChange={(e) => setSelectedId(Number(e.target.value))}>
+                {charted.map((a) => (
+                  <option key={a.id} value={a.id}>{mixed ? `${a.platform}: ` : ''}{a.username}</option>
                 ))}
               </select>
             )}
           </div>
-          {points.length === 0 ? (
-            <p className="chart-note">No follower counts yet. Add a target and run the scheduler.</p>
-          ) : (
-            <>
-              <ResponsiveContainer width="100%" height={260}>
-                <LineChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
-                  <CartesianGrid stroke="#2d2d44" vertical={false} />
-                  <XAxis
-                    dataKey="time"
-                    type="number"
-                    scale="time"
-                    domain={['dataMin', 'dataMax']}
-                    tickFormatter={formatDay}
-                    minTickGap={40}
-                    stroke="#b0b0b0"
-                    tickLine={false}
-                  />
-                  <YAxis
-                    domain={['auto', 'auto']}
-                    allowDecimals={false}
-                    tickFormatter={formatCount}
-                    width={100}
-                    stroke="#b0b0b0"
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    labelFormatter={formatTime}
-                    formatter={(value) => [formatCount(value), 'Followers']}
-                    contentStyle={{ background: '#1a1a2e', border: '1px solid #2d2d44' }}
-                    itemStyle={{ color: '#ffffff' }}
-                  />
-                  <Line
-                    type="linear"
-                    dataKey="followers"
-                    stroke="#667eea"
-                    strokeWidth={2}
-                    dot={points.length <= 30 ? { r: 4, fill: '#667eea' } : false}
-                    isAnimationActive={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-              <p className="chart-note">
-                {selected.name}
-                {points.length === 1 && '. One check so far; the line starts after the next one.'}
-              </p>
-            </>
+          {data && !selected && (
+            <p className="muted">No follower counts yet. <Link to="/targets">Add a target</Link>, then run the scheduler.</p>
           )}
-        </div>
+          {selected && <FollowerChart account={selected} />}
+          {selected?.points.length === 1 && <p className="muted">One check so far. The line starts after the next one.</p>}
+        </section>
 
-        <div className="chart-container">
-          <div className="chart-title">
-            <h3>Accounts</h3>
-          </div>
-          {accounts.length === 0 ? (
-            <p className="chart-note">Nothing collected yet.</p>
-          ) : (
+        <section className="panel">
+          <div className="panel-title"><h3>Recent activity</h3></div>
+          {data && activity.length === 0 && <p className="muted">No checks have run yet.</p>}
+          <ul className="activity-list">
+            {activity.map((run) => (
+              <li key={run.id}>
+                <span className={run.status === 'ok' ? 'up' : 'down'} aria-hidden="true">{run.status === 'ok' ? '✓' : '✕'}</span>
+                <div>
+                  <p>{run.status === 'ok' ? 'Checked' : 'Failed:'} {run.username || run.platform}</p>
+                  {run.error && <small title={run.error}>{run.error}</small>}
+                </div>
+                <time dateTime={run.started_at} title={formatTime(run.started_at)}>{formatAgo(run.started_at)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="panel-title"><h3>Accounts</h3></div>
+        {data && accounts.length === 0 ? (
+          <p className="muted">No targets yet. <Link to="/targets">Add one</Link> to start.</p>
+        ) : (
+          <div className="table-scroll">
             <table className="accounts-table">
               <thead>
                 <tr>
                   <th>Account</th>
                   <th className="number">Followers</th>
-                  <th className="number">Change</th>
-                  <th>Last check</th>
+                  <th className="number">Last change</th>
+                  <th className="number">Since first check</th>
+                  <th className="number">Saved posts</th>
+                  <th>Status</th>
+                  <th>Checked</th>
                 </tr>
               </thead>
               <tbody>
-                {accounts.map((a) => {
-                  const last = a.points[a.points.length - 1];
-                  const previous = a.points[a.points.length - 2];
-                  return (
-                    <tr key={a.id}>
-                      <td><Link to={`/profile/${a.id}`}>{a.name}</Link></td>
-                      <td className="number">{formatCount(last.followers)}</td>
-                      <td className="number">{formatChange(last.followers, previous?.followers)}</td>
-                      <td>{formatTime(last.time)}</td>
-                    </tr>
-                  );
-                })}
+                {accounts.map((a) => (
+                  <tr key={a.id}>
+                    <td>
+                      <Link to={`/profile/${a.id}`} className="account">
+                        <InstagramAvatar
+                          targetId={a.id}
+                          username={a.username}
+                          version={a.snapshot_id}
+                          hasPhoto={Boolean(a.has_avatar)}
+                          size={32}
+                        />
+                        <span>{a.username}{mixed && <small>{a.platform}</small>}</span>
+                      </Link>
+                    </td>
+                    <td className="number">{formatCount(a.last?.followers)}</td>
+                    <td className="number"><Change value={a.change} /></td>
+                    <td className="number"><Change value={a.total} /></td>
+                    <td className="number">{formatCount(a.saved_posts)}</td>
+                    <td><span className={`ig-tag ${a.status || 'active'}`}>{(a.status || 'active').replace(/_/g, ' ')}</span></td>
+                    <td className="muted" title={a.last && formatTime(a.last.time)}>{a.last ? formatAgo(a.last.time) : 'Never'}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
-          )}
-        </div>
-      </div>
-
-      <div className="activity-section">
-        <h3>Recent activity</h3>
-        {activity.length === 0 && <p className="chart-note">No checks have run yet.</p>}
-        <div className="activity-list">
-          {activity.map((run) => (
-            <div className="activity-item" key={run.id}>
-              <span className="activity-type">{run.status === 'ok' ? '✅' : '⚠️'}</span>
-              <div className="activity-content">
-                <p>
-                  {run.status === 'ok' ? 'Checked' : 'Check failed:'} {run.platform}
-                  {run.username && ` / ${run.username}`}
-                </p>
-                <small>{formatTime(run.started_at)}{run.error && ` · ${run.error}`}</small>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

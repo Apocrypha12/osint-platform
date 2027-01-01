@@ -16,13 +16,13 @@ function PostAnalysis({ targetId }) {
   const hourPeak = Math.max(1, ...Object.values(data.by_hour));
 
   return (
-    <section style={{ margin: '16px 0' }}>
+    <section className="panel">
       <p className="posts-note">
         {data.posts} saved posts from {data.first_post} to {data.last_post}
         {data.avg_days_between_posts != null && <>, about one every {data.avg_days_between_posts} days</>}.
         {' '}{formatCount(data.likes)} likes and {formatCount(data.comments)} comments in total.
       </p>
-      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 32, flexWrap: 'wrap', marginTop: 16 }}>
         <div>
           <p className="posts-note">Posts by weekday (UTC)</p>
           {Object.entries(data.by_weekday).map(([day, n]) => (
@@ -48,10 +48,10 @@ function PostAnalysis({ targetId }) {
         {data.hashtags.length > 0 && (
           <div style={{ flex: 1, minWidth: 200 }}>
             <p className="posts-note">Most used hashtags</p>
-            <p style={{ fontSize: 13, lineHeight: 1.8 }}>
+            <p style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', fontSize: 13 }}>
               {data.hashtags.map((h) => (
-                <span key={h.tag} style={{ marginRight: 10, whiteSpace: 'nowrap' }}>
-                  #{h.tag} <span className="ig-muted">{h.count}</span>
+                <span key={h.tag} style={{ overflowWrap: 'anywhere', minWidth: 0 }}>
+                  {h.tag} <span className="ig-muted">{h.count}</span>
                 </span>
               ))}
             </p>

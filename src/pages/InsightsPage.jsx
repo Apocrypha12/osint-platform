@@ -101,7 +101,7 @@ export default function InsightsPage() {
       </div>
 
       {data && data[active] ? (
-        <div className="border rounded-lg p-6 bg-white">
+        <div className="border rounded-lg p-6 bg-gray-50">
           <div className="flex justify-between items-start mb-4">
             <h2 className="text-lg font-semibold">{MODULES.find(m => m.key === active)?.label}</h2>
             <button onClick={() => refresh(active)} disabled={loading}

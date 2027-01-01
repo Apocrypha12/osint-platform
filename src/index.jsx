@@ -6,6 +6,7 @@ import './styles/tailwind.css';
 import App from './App';
 import Dashboard from './pages/Dashboard';
 import Targets from './pages/Targets';
+import Lookups from './pages/Lookups';
 import Cases from './pages/Cases';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
@@ -24,6 +25,7 @@ root.render(
         <Route path="/" element={<App />}>
           <Route index element={<Dashboard />} />
           <Route path="/targets" element={<Targets />} />
+          <Route path="/lookups" element={<Lookups />} />
           <Route path="/cases" element={<Cases />} />
           <Route path="/profile/:id" element={<Profile />} />
           <Route path="/downloads" element={<DownloadsPage />} />

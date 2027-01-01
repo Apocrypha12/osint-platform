@@ -1,5 +1,10 @@
-const LOGIN_NEEDED =
-  'Instagram needs you to log in. Close this, log in using the Instagram view on this page, then try again.';
+class LoginNeeded extends Error {
+  constructor() {
+    super('You are not signed in to Instagram in this app.');
+    this.loginNeeded = true;
+  }
+}
+
 const SITE = 'https://www.instagram.com';
 // Public id Instagram's own website sends with its requests.
 const WEB_APP_ID = '936619743392459';
@@ -21,7 +26,7 @@ async function requestInPage(apiPath, appId) {
 }
 
 function parseReply({ redirected, status, body }) {
-  if (redirected) throw new Error(LOGIN_NEEDED);
+  if (redirected) throw new LoginNeeded();
   let data = null;
   try {
     data = JSON.parse(body);
@@ -37,9 +42,7 @@ function createInstagram(session, findPage) {
   return {
     async getJson(apiPath) {
       const [login] = await session.cookies.get({ url: SITE, name: 'sessionid' });
-      if (!login) {
-        throw new Error(LOGIN_NEEDED);
-      }
+      if (!login) throw new LoginNeeded();
       const page = findPage();
       if (!page) throw new Error('The Instagram view is still loading. Try again in a moment.');
       const call = `(${requestInPage})(${JSON.stringify(apiPath)}, ${JSON.stringify(WEB_APP_ID)})`;
@@ -54,4 +57,11 @@ function createInstagram(session, findPage) {
   };
 }
 
-module.exports = { createInstagram, parseReply };
+// Chromium writes cookies to disk in batches, so a login could be lost if the app is closed abruptly.
+function keepLogin(session) {
+  session.cookies.on('changed', (_event, cookie) => {
+    if (cookie.name === 'sessionid') session.cookies.flushStore().catch(console.error);
+  });
+}
+
+module.exports = { createInstagram, keepLogin, parseReply };

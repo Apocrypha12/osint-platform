@@ -5,7 +5,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const sqlite3 = require('sqlite3');
 const { getComments } = require('./comments');
-const { createInstagram } = require('./instagram');
+const { createInstagram, keepLogin } = require('./instagram');
 const { downloadStory } = require('./stories');
 
 const ROOT = path.join(__dirname, '..');
@@ -131,7 +131,7 @@ async function loadComments(shortcode, cursor) {
     const page = await getComments(instagram(), shortcode, cursor);
     return { ok: true, ...page };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: err.message, loginNeeded: Boolean(err.loginNeeded) };
   }
 }
 
@@ -263,6 +263,7 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   await initDb();
+  keepLogin(session.fromPartition('persist:instagram'));
   registerHandlers();
   createWindow();
 });

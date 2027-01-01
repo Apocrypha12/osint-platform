@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 
-function Comments({ shortcode }) {
+function Comments({ shortcode, onLogin }) {
   const [comments, setComments] = useState([]);
   const [next, setNext] = useState(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
+  const [loginNeeded, setLoginNeeded] = useState(false);
 
   const load = useCallback(
     async (cursor, isActive = () => true) => {
@@ -20,6 +21,7 @@ function Comments({ shortcode }) {
         setNext(result.next);
       }
       setError(result.ok ? null : result.error);
+      setLoginNeeded(Boolean(result.loginNeeded));
       setStatus('done');
     },
     [shortcode]
@@ -49,6 +51,9 @@ function Comments({ shortcode }) {
       {status === 'loading' && <p className="posts-note">Loading comments…</p>}
       {error && <p className="posts-note" role="alert">{error}</p>}
       {status === 'done' && !error && comments.length === 0 && <p className="posts-note">No comments.</p>}
+      {status === 'done' && error && loginNeeded && (
+        <button className="btn btn-primary live-action" onClick={onLogin}>Log in to Instagram</button>
+      )}
       {status === 'done' && (next || error) && (
         <button className="btn btn-primary" onClick={() => load(error && !comments.length ? null : next)}>
           {error ? 'Try again' : 'More comments'}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Comments from './Comments';
 
-function PostViewer({ post, files, busy, onClose, onDownload, onOpenLive }) {
+function PostViewer({ post, files, busy, onClose, onDownload, onOpenLive, onLogin }) {
   const [index, setIndex] = useState(0);
   const step = (by) => setIndex((i) => Math.min(files.length - 1, Math.max(0, i + by)));
 
@@ -44,7 +44,7 @@ function PostViewer({ post, files, busy, onClose, onDownload, onOpenLive }) {
             <button className="btn btn-primary" onClick={onClose}>Close</button>
           </div>
         </div>
-        <Comments shortcode={post.post_id} />
+        <Comments shortcode={post.post_id} onLogin={onLogin} />
       </div>
     </div>
   );

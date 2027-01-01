@@ -86,6 +86,10 @@ function PostGrid({ targetId, onOpen, onDownload, busy }) {
             setViewing(null);
             onOpen(viewing.url);
           }}
+          onLogin={() => {
+            setViewing(null);
+            onOpen('https://www.instagram.com/accounts/login/');
+          }}
         />
       )}
     </div>

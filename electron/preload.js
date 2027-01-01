@@ -44,6 +44,10 @@ contextBridge.exposeInMainWorld('api', {
   emails: {
     search: (email) => ipcRenderer.invoke('email-search', email),
   },
+  phones: {
+    lookup: (phone, section) => ipcRenderer.invoke('phone-lookup', phone, section),
+  },
+  analysis: (targetId) => ipcRenderer.invoke('target-analysis', targetId),
   hiker: {
     stories: (targetId) => ipcRenderer.invoke('hiker-stories', targetId),
     highlights: (targetId, cursor) => ipcRenderer.invoke('hiker-highlights', targetId, cursor),

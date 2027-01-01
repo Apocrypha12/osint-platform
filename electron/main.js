@@ -501,6 +501,15 @@ function registerUsernameHandlers() {
       return { ok: false, error: err.message };
     }
   });
+  ipcMain.handle('phone-lookup', async (_event, phone, section) => {
+    try {
+      return { ok: true, ...(await callPy('scripts.whatsapp_lookup', 'lookup', { phone, section })) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('target-analysis', (_event, targetId) =>
+    callPy('scripts.post_analysis', 'analyze', { target_id: targetId }));
 }
 
 // media://instagram/<file> -> media/instagram/<file>

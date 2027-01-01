@@ -1,9 +1,25 @@
 """Which sites an email address is registered on, through holehe's site modules."""
+import hashlib
+
 import httpx
 import trio
 from holehe.core import get_functions, import_submodules, is_email, launch_module
 
 TIMEOUT = 10
+AVATAR = "https://www.gravatar.com/avatar/{digest}"
+
+
+def gravatar(email: str) -> dict:
+    digest = hashlib.md5(email.strip().lower().encode()).hexdigest()
+    try:
+        response = httpx.get(AVATAR.format(digest=digest), params={"d": "404"}, timeout=TIMEOUT)
+    except httpx.HTTPError:
+        return {"exists": None, "avatar_url": None}
+    if response.status_code == 200:
+        return {"exists": True, "avatar_url": AVATAR.format(digest=digest)}
+    if response.status_code == 404:
+        return {"exists": False, "avatar_url": None}
+    return {"exists": None, "avatar_url": None}
 
 
 async def _check(email, websites, out):
@@ -39,4 +55,5 @@ def find_accounts(email: str) -> dict:
         "answered": len({r["name"] for r in out if not r.get("rateLimit")}),
         "total": len(websites),
         "rate_limited": sorted({r["name"] for r in out if r.get("rateLimit")}),
+        "gravatar": gravatar(email),
     }

@@ -49,6 +49,11 @@ function EmailLookup() {
               </li>
             ))}
           </ul>
+          {result.gravatar?.exists && (
+            <p className="posts-note">
+              Has a public Gravatar picture at {result.gravatar.avatar_url}
+            </p>
+          )}
         </>
       )}
     </section>

@@ -5,6 +5,7 @@ import PostGrid from './PostGrid';
 import HikerStories from '../components/HikerStories';
 import UsernameSearch from '../components/UsernameSearch';
 import PostAnalysis from '../components/PostAnalysis';
+import DossierSearch from '../components/DossierSearch';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Profile.css';
 import '../styles/Instagram.css';
@@ -112,6 +113,7 @@ function Profile() {
         <>
           <HikerStories targetId={Number(id)} />
           <UsernameSearch username={profile.username} />
+          <DossierSearch username={profile.username} />
           <PostAnalysis targetId={Number(id)} />
           <PostGrid targetId={Number(id)} owner={owner}onOpen={openLive} onDownload={downloadPost} busy={downloading} />
           <div ref={liveView}>

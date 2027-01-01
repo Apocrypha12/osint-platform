@@ -44,6 +44,9 @@ contextBridge.exposeInMainWorld('api', {
   emails: {
     search: (email) => ipcRenderer.invoke('email-search', email),
   },
+  dossier: {
+    search: (username) => ipcRenderer.invoke('dossier-search', username),
+  },
   phones: {
     lookup: (phone, section) => ipcRenderer.invoke('phone-lookup', phone, section),
   },

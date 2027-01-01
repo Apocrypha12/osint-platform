@@ -501,6 +501,13 @@ function registerUsernameHandlers() {
       return { ok: false, error: err.message };
     }
   });
+  ipcMain.handle('dossier-search', async (_event, username) => {
+    try {
+      return { ok: true, ...(await callPy('scripts.username_dossier', 'find_handle', { username })) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
   ipcMain.handle('phone-lookup', async (_event, phone, section) => {
     try {
       return { ok: true, ...(await callPy('scripts.whatsapp_lookup', 'lookup', { phone, section })) };

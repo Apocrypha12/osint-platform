@@ -9,6 +9,7 @@ function Comments({ shortcode }) {
   const load = useCallback(
     async (cursor, isActive = () => true) => {
       setStatus('loading');
+      setError(null);
       const result = await window.api.getComments(shortcode, cursor);
       if (!isActive()) return;
       if (result.ok) {

@@ -170,7 +170,7 @@ def main():
                 print(f"ERROR: {e}")
             raise SystemExit(1)
 
-    sched = SerialScheduler(db_path, adapter_factory)
+    sched = SerialScheduler(db_path, adapter_factory, save_media=not args.no_media)
     if args.add:
         platform, username = args.add
         sched.add_target(platform, username, interval_hours=args.interval)

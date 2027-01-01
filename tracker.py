@@ -386,6 +386,39 @@ class FollowerTracker:
         finally:
             conn.close()
 
+    def poll_new_posts(self) -> dict:
+        """Get new posts once the profile counts more than before, for targets whose posts were collected already."""
+        conn = connect(self.db_path)
+        try:
+            target = conn.execute(
+                "SELECT id, provider_override FROM targets WHERE platform=? AND username=?",
+                (self.platform, self.username),
+            ).fetchone()
+            if target["provider_override"]:
+                return {"skipped": "each request is paid"}
+            last = conn.execute(
+                """SELECT MAX(started_at) AS at FROM scrape_runs
+                   WHERE target_id=? AND kind IN ('posts', 'recent_posts') AND status='ok'""",
+                (target["id"],),
+            ).fetchone()["at"]
+            if last is None:
+                return {"skipped": "posts not collected yet"}
+            counts = conn.execute(
+                """SELECT post_count, captured_at FROM profile_snapshots
+                   WHERE target_id=? AND post_count IS NOT NULL ORDER BY id DESC""",
+                (target["id"],),
+            ).fetchall()
+        finally:
+            conn.close()
+        if not counts:
+            return {"skipped": "no post count"}
+        # The previous count catches a new post after an old one was deleted; the older one, a fetch that failed.
+        earlier = [row["post_count"] for row in counts[1:2]]
+        earlier += [row["post_count"] for row in counts if row["captured_at"] <= last][:1]
+        if earlier and counts[0]["post_count"] <= min(earlier):
+            return {"new": 0}
+        return self.poll_posts(limit=50)
+
     def _save_media(self, post) -> list[str] | None:
         """Keep local copies, because the platform's links expire.
 
@@ -444,6 +477,7 @@ class FollowerTracker:
         out: dict = {"profile": self.poll_profile()}
         for name, fn, cap in (
             ("followers", self.poll, Capability.FOLLOWERS),
+            ("posts", self.poll_new_posts, Capability.POSTS),
             ("collab", self.poll_collab, Capability.COLLAB_POSTS),
         ):
             if not self.adapter.supports(cap):

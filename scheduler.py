@@ -35,11 +35,13 @@ class SerialScheduler:
         *,
         min_gap_seconds: float = 30.0,
         jitter_seconds: float = 600.0,
+        save_media: bool = True,
     ):
         self.db_path = db_path
         self.adapter_factory = adapter_factory
         self.min_gap_seconds = min_gap_seconds
         self.jitter_seconds = jitter_seconds
+        self.save_media = save_media
         self.failed = 0
         self._stop = threading.Event()
 
@@ -107,7 +109,7 @@ class SerialScheduler:
 
         try:
             adapter = self.adapter_factory(row["platform"])
-            tracker = FollowerTracker(self.db_path, adapter, row["platform"], row["username"])
+            tracker = FollowerTracker(self.db_path, adapter, row["platform"], row["username"], self.save_media)
             print(f"  OK: {tracker.poll_all()}")
             self._mark_success(row)
         except Exception as exc:

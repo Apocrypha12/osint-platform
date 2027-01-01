@@ -46,6 +46,37 @@ function Change({ value }) {
   );
 }
 
+function PostCard({ post }) {
+  const [missing, setMissing] = useState(false);
+  return (
+    <Link to={`/profile/${post.target_id}`} className="latest-post" title={post.caption || undefined}>
+      <div className="latest-picture">
+        {missing
+          ? <span>No picture saved</span>
+          : <img src={`media://${post.platform}/${post.post_id}.jpg`} alt="" loading="lazy" onError={() => setMissing(true)} />}
+        {post.is_new ? <b>New</b> : null}
+      </div>
+      <strong>{post.username}</strong>
+      <small title={formatTime(post.taken_at)}>{formatAgo(post.taken_at)}</small>
+    </Link>
+  );
+}
+
+function HistoryNote({ account, accounts, auto }) {
+  const { points } = account;
+  if (Date.now() - points[0].time > 7 * DAY_MS) return null;
+  const due = accounts.map((a) => a.next_due_at).filter(Boolean).sort()[0];
+  const next = due && new Date(due);
+  return (
+    <p className="muted chart-note">
+      History started {formatDay(points[0].time)}, so changes are still small.{' '}
+      {auto
+        ? next && (next < Date.now() ? 'The next check is due now.' : `The next check is ${formatDay(next)} at ${formatClock(next)}, if the app is open.`)
+        : <>Automatic checks are off. Turn them on in <Link to="/settings">Settings</Link> to build it up.</>}
+    </p>
+  );
+}
+
 function FollowerChart({ account }) {
   const { points } = account;
   const sameDay = points[points.length - 1].time - points[0].time < 2 * DAY_MS;
@@ -102,17 +133,20 @@ function Dashboard() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [stats, snapshots, activity, targets] = await Promise.all([
+        const [stats, snapshots, activity, targets, posts, follows, settings] = await Promise.all([
           window.api.getStats(),
           window.api.getFollowerHistory(),
           window.api.getActivity(),
           window.api.getTargets(),
+          window.api.getLatestPosts(),
+          window.api.getFollowEvents(null),
+          window.api.getSettings(),
         ]);
         const history = groupByTarget(snapshots);
         const accounts = targets
           .map((t) => toAccount(t, history.get(t.id)))
           .sort((a, b) => (b.last?.followers ?? -1) - (a.last?.followers ?? -1));
-        setData({ stats, activity, accounts });
+        setData({ stats, activity, accounts, posts, follows: follows.slice(0, 8), auto: settings.autoPolling });
         setError(null);
       } catch (err) {
         setError(err.message);
@@ -123,7 +157,7 @@ function Dashboard() {
     return () => clearInterval(timer);
   }, []);
 
-  const { stats, activity = [], accounts = [] } = data || {};
+  const { stats, activity = [], accounts = [], posts = [], follows = [], auto } = data || {};
   const charted = accounts.filter((a) => a.last);
   const selected = charted.find((a) => a.id === selectedId) || charted[0];
   const compared = accounts.filter((a) => a.total != null);
@@ -157,13 +191,42 @@ function Dashboard() {
         <div>
           <h3>Saved posts</h3>
           <p className="stat-value">{formatCount(stats?.totalPosts)}</p>
-          <small>{data && `from ${accounts.filter((a) => a.saved_posts > 0).length} targets`}</small>
+          <small>{data && `${stats.weekPosts} posted in the last 7 days`}</small>
         </div>
         <div>
           <h3>Failed checks</h3>
           <p className="stat-value">{data ? failed : '—'}</p>
           <small>{data && `in the last ${activity.length}`}</small>
         </div>
+      </div>
+
+      <div className="dashboard-row">
+        <section className="panel">
+          <div className="panel-title"><h3>Latest posts</h3></div>
+          {data && posts.length === 0 && (
+            <p className="muted">No posts saved yet. Open <Link to="/targets">Targets</Link> and get posts for all of them.</p>
+          )}
+          <div className="latest-posts">{posts.map((p) => <PostCard key={p.id} post={p} />)}</div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-title"><h3>Follow changes</h3></div>
+          {data && follows.length === 0 && (
+            <p className="muted">
+              None recorded yet. Instagram only shows follower lists to people who are logged in, so this needs a
+              check from the <Link to="/follows">Follows page</Link>.
+            </p>
+          )}
+          <ul className="activity-list">
+            {follows.map((e) => (
+              <li key={e.id}>
+                <span className={e.event === 'follow' ? 'up' : 'down'} aria-hidden="true">{e.event === 'follow' ? '+' : '−'}</span>
+                <div><p title={e.sentence}>{e.sentence}</p></div>
+                <time dateTime={e.detected_at} title={formatTime(e.detected_at)}>{formatAgo(e.detected_at)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
 
       <div className="dashboard-row">
@@ -182,7 +245,7 @@ function Dashboard() {
             <p className="muted">No follower counts yet. <Link to="/targets">Add a target</Link>, then run the scheduler.</p>
           )}
           {selected && <FollowerChart account={selected} />}
-          {selected?.points.length === 1 && <p className="muted">One check so far. The line starts after the next one.</p>}
+          {selected && <HistoryNote account={selected} accounts={accounts} auto={auto} />}
         </section>
 
         <section className="panel">

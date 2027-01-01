@@ -571,7 +571,7 @@ function registerHandlers() {
   });
 
   ipcMain.handle('get-targets', () =>
-    all(`SELECT t.*, s.interval_seconds / 3600.0 AS interval_hours,
+    all(`SELECT t.*, s.interval_seconds / 3600.0 AS interval_hours, s.next_due_at,
            (SELECT COUNT(*) FROM posts p WHERE p.target_id = t.id) AS saved_posts,
            b.strategy AS bypass_strategy, b.created_at AS bypass_at,
            ps.id AS snapshot_id, ps.display_name, ps.follower_count, ps.following_count,
@@ -613,6 +613,7 @@ function registerHandlers() {
       (SELECT COUNT(*) FROM targets) AS totalTargets,
       (SELECT COUNT(DISTINCT target_id) FROM profile_snapshots) AS totalProfiles,
       (SELECT COUNT(*) FROM posts) AS totalPosts,
+      (SELECT COUNT(*) FROM posts WHERE taken_at >= strftime('%Y-%m-%dT%H:%M:%S', 'now', '-7 days')) AS weekPosts,
       (SELECT COALESCE(SUM(follower_count), 0) FROM profile_snapshots p
         WHERE captured_at = (SELECT MAX(captured_at) FROM profile_snapshots
                              WHERE target_id = p.target_id)) AS totalFollowers,
@@ -630,6 +631,15 @@ function registerHandlers() {
          FROM scrape_runs r LEFT JOIN targets t ON t.id = r.target_id
          WHERE r.status IS NOT NULL
          ORDER BY r.id DESC LIMIT 10`)
+  );
+
+  ipcMain.handle('get-latest-posts', () =>
+    all(`SELECT p.id, p.platform, p.post_id, p.caption, p.taken_at, p.target_id, t.username,
+           EXISTS (SELECT 1 FROM post_events e WHERE e.target_id = p.target_id AND e.post_id = p.post_id
+                   AND e.detected_at >= strftime('%Y-%m-%dT%H:%M:%S', 'now', '-7 days')) AS is_new
+         FROM posts p JOIN targets t ON t.id = p.target_id
+         WHERE p.taken_at IS NOT NULL
+         ORDER BY p.taken_at DESC LIMIT 6`)
   );
 
   ipcMain.handle('get-profile', async (_event, targetId) => {

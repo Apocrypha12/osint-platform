@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('api', {
   deleteTarget: (id) => ipcRenderer.invoke('delete-target', id),
   getStats: () => ipcRenderer.invoke('get-stats'),
   getFollowerHistory: () => ipcRenderer.invoke('get-follower-history'),
+  getLatestPosts: () => ipcRenderer.invoke('get-latest-posts'),
   getActivity: () => ipcRenderer.invoke('get-activity'),
   getProfile: (targetId) => ipcRenderer.invoke('get-profile', targetId),
   getPosts: (targetId) => ipcRenderer.invoke('get-posts', targetId),

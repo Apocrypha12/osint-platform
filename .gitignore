@@ -37,3 +37,16 @@ ENV/
 .pytest_cache/
 .coverage
 htmlcov/
+# Node/npm
+node_modules/
+package-lock.json
+npm-debug.log
+yarn-error.log
+.eslintcache
+# Electron
+dist/
+out/
+# IDE
+.vscode/
+.idea/
+*.code-workspace

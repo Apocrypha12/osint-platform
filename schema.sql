@@ -228,6 +228,13 @@ CREATE TABLE IF NOT EXISTS sentiment_summary (
     UNIQUE(user_id, target_id)
 );
 
+CREATE TABLE IF NOT EXISTS app_settings (
+    id              INTEGER PRIMARY KEY,
+    key             TEXT NOT NULL UNIQUE,
+    value           TEXT,
+    updated_at      TEXT NOT NULL
+);
+
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_targets_platform ON targets(platform);
 CREATE INDEX IF NOT EXISTS idx_profile_snapshots_target ON profile_snapshots(target_id, captured_at DESC);

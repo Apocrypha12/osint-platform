@@ -355,6 +355,53 @@ function registerHandlers() {
     return { input: seedText, hashtags: words.map(w => `#${w}`), suggestions: words.slice(0, 3).map(w => `#${w}trending`) };
   });
 
+  ipcMain.handle('save-settings', async (_event, settings) => {
+    try {
+      const now = new Date().toISOString();
+      await run(
+        `INSERT OR REPLACE INTO app_settings (key, value, updated_at)
+         VALUES ('polling_interval', ?, ?), ('max_concurrent', ?, ?), ('media_download', ?, ?),
+                ('telegram_bot', ?, ?), ('bot_token', ?, ?), ('notifications', ?, ?)`,
+        [
+          String(settings.pollingInterval), now,
+          String(settings.maxConcurrent), now,
+          settings.mediaDownload ? '1' : '0', now,
+          settings.telegramBot ? '1' : '0', now,
+          settings.botToken || '', now,
+          settings.notifications ? '1' : '0', now
+        ]
+      );
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('load-settings', async () => {
+    try {
+      const settings = await all('SELECT key, value FROM app_settings');
+      const result = {
+        pollingInterval: 24,
+        maxConcurrent: 1,
+        mediaDownload: true,
+        telegramBot: false,
+        botToken: '',
+        notifications: true,
+      };
+      settings.forEach(s => {
+        if (s.key === 'polling_interval') result.pollingInterval = parseInt(s.value);
+        if (s.key === 'max_concurrent') result.maxConcurrent = parseInt(s.value);
+        if (s.key === 'media_download') result.mediaDownload = s.value === '1';
+        if (s.key === 'telegram_bot') result.telegramBot = s.value === '1';
+        if (s.key === 'bot_token') result.botToken = s.value;
+        if (s.key === 'notifications') result.notifications = s.value === '1';
+      });
+      return result;
+    } catch (err) {
+      return { pollingInterval: 24, maxConcurrent: 1, mediaDownload: true, telegramBot: false, botToken: '', notifications: true };
+    }
+  });
+
   ipcMain.handle('generate-seo-pages', async (_event, targets) => {
     try {
       const fs = require('fs');

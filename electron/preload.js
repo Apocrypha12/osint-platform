@@ -27,4 +27,7 @@ contextBridge.exposeInMainWorld('api', {
   postViewer: (username, postId) => ipcRenderer.invoke('post-viewer', username, postId),
   hashtagGenerator: (seedText) => ipcRenderer.invoke('hashtag-generator', seedText),
   generateSeoPages: (targets) => ipcRenderer.invoke('generate-seo-pages', targets),
+  // Settings
+  saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
+  loadSettings: () => ipcRenderer.invoke('load-settings'),
 });

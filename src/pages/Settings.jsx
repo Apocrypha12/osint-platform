@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import '../styles/Settings.css';
 
 function Settings() {
@@ -10,20 +10,68 @@ function Settings() {
     botToken: '',
     notifications: true,
   });
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    loadSettings();
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      const saved = await window.api.loadSettings();
+      if (saved) {
+        setSettings(saved);
+      }
+    } catch (error) {
+      console.error('Error loading settings:', error);
+    }
+  };
 
   const handleChange = (key, value) => {
     setSettings({ ...settings, [key]: value });
   };
 
-  const handleSave = () => {
-    // TODO: Save settings to database
-    alert('Settings saved successfully!');
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      await window.api.saveSettings(settings);
+      setMessage('Settings saved successfully!');
+      setTimeout(() => setMessage(''), 3000);
+    } catch (error) {
+      console.error('Error saving settings:', error);
+      setMessage('Error saving settings: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = async () => {
+    if (window.confirm('Reset all settings to defaults?')) {
+      const defaults = {
+        pollingInterval: 24,
+        maxConcurrent: 1,
+        mediaDownload: true,
+        telegramBot: false,
+        botToken: '',
+        notifications: true,
+      };
+      setSettings(defaults);
+      try {
+        await window.api.saveSettings(defaults);
+        setMessage('Settings reset to defaults!');
+        setTimeout(() => setMessage(''), 3000);
+      } catch (error) {
+        console.error('Error resetting settings:', error);
+      }
+    }
   };
 
   return (
     <div className="settings">
       <div className="header">
         <h2>Settings</h2>
+        {message && <div className="message">{message}</div>}
       </div>
 
       <div className="settings-container">
@@ -134,10 +182,10 @@ function Settings() {
 
         {/* Action Buttons */}
         <div className="settings-actions">
-          <button className="btn btn-primary" onClick={handleSave}>
-            Save Settings
+          <button className="btn btn-primary" onClick={handleSave} disabled={loading}>
+            {loading ? 'Saving...' : 'Save Settings'}
           </button>
-          <button className="btn btn-secondary">
+          <button className="btn btn-secondary" onClick={handleReset} disabled={loading}>
             Reset to Defaults
           </button>
         </div>

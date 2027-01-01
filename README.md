@@ -389,6 +389,18 @@ Contributions welcome! Areas for improvement:
 ---
 
 **Last Updated**: January 1, 2027
-**Platform**: Windows 10+
+**Platform**: Windows 10+, macOS, Linux (via Python)
 **Python**: 3.10+
-**Status**: Production v0.1.0
+**Node.js**: 18+ (for Electron UI)
+**Status**: Production v0.1.1
+
+## Recent Updates (v0.1.1)
+
+- ✅ Electron desktop UI with React components
+- ✅ AI Insights (9-module personality analysis)
+- ✅ Sentiment Analysis with trend tracking
+- ✅ Credits System with Stripe integration
+- ✅ Free Tools (public, no auth required)
+- ✅ SEO page generation
+- ✅ Settings persistence to database
+- ✅ User authentication flow

@@ -66,13 +66,23 @@ function dbAll(sql, params = []) {
 
 // Create browser window
 function createWindow() {
+  // Use more reliable path resolution
+  const preloadPath = isDev
+    ? path.join(process.cwd(), 'src', 'preload.js')
+    : path.join(__dirname, 'preload.js');
+
+  console.log('🔧 Creating window with preload:', preloadPath);
+  console.log('📁 __dirname:', __dirname);
+  console.log('📁 process.cwd():', process.cwd());
+  console.log('📁 isDev:', isDev);
+
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
     minWidth: 1024,
     minHeight: 600,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: preloadPath,
       nodeIntegration: false,
       contextIsolation: true,
       enableRemoteModule: false,
@@ -84,6 +94,7 @@ function createWindow() {
     ? 'http://localhost:3000'
     : `file://${path.join(__dirname, '../build/index.html')}`;
 
+  console.log('📱 Loading URL:', startUrl);
   mainWindow.loadURL(startUrl);
 
   if (isDev) {

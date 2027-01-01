@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('api', {
   getLatestPosts: () => ipcRenderer.invoke('get-latest-posts'),
   getActivity: () => ipcRenderer.invoke('get-activity'),
   getProfile: (targetId) => ipcRenderer.invoke('get-profile', targetId),
+  openTarget: (targetId) => ipcRenderer.invoke('open-target', targetId),
+  openSavedPost: (postId) => ipcRenderer.invoke('open-saved-post', postId),
   getPosts: (targetId) => ipcRenderer.invoke('get-posts', targetId),
   getFollowers: (targetId, limit) => ipcRenderer.invoke('get-followers', targetId, limit),
   fetchPosts: (targetId) => ipcRenderer.invoke('fetch-posts', targetId),
@@ -33,7 +35,8 @@ contextBridge.exposeInMainWorld('api', {
   downloadPost: (shortcode) => ipcRenderer.invoke('download-post', shortcode),
   downloadStory: (url) => ipcRenderer.invoke('download-story', url),
   usernames: {
-    search: (username) => ipcRenderer.invoke('username-search', username),
+    saved: (username) => ipcRenderer.invoke('username-findings', username),
+    search: (username, displayName) => ipcRenderer.invoke('username-search', username, displayName),
     open: (url) => ipcRenderer.invoke('username-open', url),
     stop: () => ipcRenderer.invoke('username-stop'),
     onProgress: (cb) => {
@@ -44,9 +47,6 @@ contextBridge.exposeInMainWorld('api', {
   },
   emails: {
     search: (email) => ipcRenderer.invoke('email-search', email),
-  },
-  dossier: {
-    search: (username, displayName) => ipcRenderer.invoke('dossier-search', username, displayName),
   },
   phones: {
     lookup: (phone, section) => ipcRenderer.invoke('phone-lookup', phone, section),

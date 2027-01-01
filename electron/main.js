@@ -468,42 +468,69 @@ function registerHikerHandlers() {
   });
 }
 
-// Only links that a search returned can be opened in the browser.
+// Only links that a search saved can be opened in the browser.
 const foundLinks = new Set();
-let stopSearch = false;
+let stopSearch = null;
+
+async function savedFindings(username) {
+  const findings = await callPy('scripts.username_findings', 'saved', { username });
+  findings.accounts.forEach((a) => /^https?:/.test(a.url) && foundLinks.add(a.url));
+  return findings;
+}
+
+// Two searches at once: a quick one over hundreds of sites, and Maigret's slower one that reads each page.
+async function searchOtherSites(sender, username, displayName) {
+  let stopped = false;
+  const stop = new Promise((resolve) => {
+    stopSearch = () => {
+      stopped = true;
+      resolve();
+    };
+  });
+  const problems = [];
+  const tell = (now) => !sender.isDestroyed() && sender.send('username-progress', { username, ...now });
+  const quick = (async () => {
+    const result = await searchUsername(username, {
+      isStopped: () => stopped || sender.isDestroyed(),
+      onProgress: ({ done, total, found }) => tell({ done, total, found: found.length }),
+    });
+    await callPy('scripts.username_findings', 'save_list', {
+      username, display_name: displayName, found: result.found, complete: !stopped && result.checked === result.total,
+    });
+  })().catch((err) => problems.push(err.message));
+  const slow = callPy('scripts.username_dossier', 'find_handle', { username, display_name: displayName })
+    .catch((err) => problems.push(err.message));
+  await Promise.race([Promise.all([quick, slow]), stop.then(() => quick)]);
+  return { ...(await savedFindings(username)), problems };
+}
+
+const PROFILE_PAGES = {
+  instagram: 'https://www.instagram.com/',
+  tiktok: 'https://www.tiktok.com/@',
+  snapchat: 'https://www.snapchat.com/@',
+  x: 'https://x.com/',
+  threads: 'https://www.threads.net/@',
+  facebook: 'https://www.facebook.com/',
+};
 
 function registerUsernameHandlers() {
-  ipcMain.handle('username-stop', () => {
-    stopSearch = true;
-  });
-  ipcMain.handle('username-search', async (event, username) => {
-    try {
-      stopSearch = false;
-      console.log('Username search started');
-      const result = await searchUsername(username, {
-        isStopped: () => stopSearch || event.sender.isDestroyed(),
-        onProgress: (now) => {
-          now.found.forEach((f) => foundLinks.add(f.url));
-          if (!event.sender.isDestroyed()) event.sender.send('username-progress', now);
-        },
-      });
-      console.log(`Username search: ${result.found.length} found, ${result.unanswered} of ${result.checked} unanswered`);
-      return { ok: true, ...result };
-    } catch (err) {
-      return { ok: false, error: err.message };
-    }
-  });
+  ipcMain.handle('username-stop', () => stopSearch?.());
+  ipcMain.handle('username-findings', (_event, username) => savedFindings(username));
+  ipcMain.handle('username-search', (event, username, displayName) =>
+    searchOtherSites(event.sender, username, displayName || ''));
   ipcMain.handle('username-open', (_event, url) => foundLinks.has(url) && shell.openExternal(url));
+  ipcMain.handle('open-target', async (_event, targetId) => {
+    const target = await get('SELECT platform, username FROM targets WHERE id = ?', [targetId]);
+    const page = PROFILE_PAGES[target?.platform];
+    if (page) await shell.openExternal(page + encodeURIComponent(target.username));
+  });
+  ipcMain.handle('open-saved-post', async (_event, postId) => {
+    const post = await get('SELECT url FROM posts WHERE id = ?', [postId]);
+    if (post?.url?.startsWith('https://')) await shell.openExternal(post.url);
+  });
   ipcMain.handle('email-search', async (_event, email) => {
     try {
       return { ok: true, ...(await callPy('scripts.email_lookup', 'find_accounts', { email })) };
-    } catch (err) {
-      return { ok: false, error: err.message };
-    }
-  });
-  ipcMain.handle('dossier-search', async (_event, username, displayName) => {
-    try {
-      return { ok: true, ...(await callPy('scripts.username_dossier', 'find_handle', { username, display_name: displayName || '' })) };
     } catch (err) {
       return { ok: false, error: err.message };
     }

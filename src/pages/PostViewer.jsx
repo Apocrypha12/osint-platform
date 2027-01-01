@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Comments from './Comments';
+import { platformName } from '../components/platforms';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 
 function PostViewer({ post, owner, files, busy, onClose, onDownload, onOpenLive, onLogin }) {
@@ -16,6 +17,7 @@ function PostViewer({ post, owner, files, busy, onClose, onDownload, onOpenLive,
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const isInstagram = post.platform === 'instagram';
   const src = `media://${post.platform}/${files[index]}`;
 
   return (
@@ -45,16 +47,20 @@ function PostViewer({ post, owner, files, busy, onClose, onDownload, onOpenLive,
             {post.caption && (
               <p className="ig-caption"><b>{owner.username}</b> {post.caption}</p>
             )}
-            <Comments shortcode={post.post_id} onLogin={onLogin} />
+            {isInstagram && <Comments shortcode={post.post_id} onLogin={onLogin} />}
           </div>
           <div className="ig-post-foot">
             <b>♡ {formatCount(post.like_count)} likes · {formatCount(post.comment_count)} comments</b>
             <div className="ig-muted">{new Date(post.taken_at).toLocaleDateString(undefined, { dateStyle: 'long' })}</div>
             <div className="ig-actions">
-              <button className="ig-btn primary" disabled={busy} onClick={() => onDownload(post.post_id)}>
-                {files.length > 1 ? `Download all ${files.length}` : 'Download'}
+              {isInstagram && (
+                <button className="ig-btn primary" disabled={busy} onClick={() => onDownload(post.post_id)}>
+                  {files.length > 1 ? `Download all ${files.length}` : 'Download'}
+                </button>
+              )}
+              <button className="ig-btn" onClick={isInstagram ? onOpenLive : () => window.api.openSavedPost(post.id)}>
+                Show on {platformName(post.platform)}
               </button>
-              <button className="ig-btn" onClick={onOpenLive}>Show on Instagram</button>
             </div>
           </div>
         </div>

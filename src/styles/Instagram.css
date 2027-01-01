@@ -488,6 +488,51 @@
   margin: 0 0 12px !important;
 }
 
+/* The same username elsewhere */
+.other-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.other-head h3 {
+  font-size: 16px;
+}
+
+.account-group h4 {
+  margin: 16px 0 6px;
+  color: #a8a8a8;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.account-group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 4px 16px;
+  list-style: none;
+}
+
+.account-group li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.account-group button {
+  overflow: hidden;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 /* Lookups */
 .lookup {
   margin-bottom: 16px;

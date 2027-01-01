@@ -40,7 +40,7 @@ def try_php_scraper(username, session=None):
          "-d", "extension=curl", "-d", "extension=openssl", "-d", "extension=mbstring",
          "-d", f"curl.cainfo={certifi.where()}", "-d", "display_errors=stderr",
          str(_root() / "php" / "lookup.php"), username],
-        capture_output=True, encoding="utf-8", errors="replace", timeout=60,
+        stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=60,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     try:

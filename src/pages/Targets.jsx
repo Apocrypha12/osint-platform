@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import StrategyHealthPanel from '../components/StrategyHealthPanel';
 import InstagramLogin from '../components/InstagramLogin';
+import { platformName } from '../components/platforms';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Instagram.css';
 
@@ -110,7 +111,7 @@ export default function Targets() {
           <option value="snapchat">Snapchat</option>
           <option value="facebook">Facebook</option>
           <option value="reddit" disabled>Reddit (not available)</option>
-          <option value="x" disabled>X (not available)</option>
+          <option value="x">X (needs an API token)</option>
         </select>
         <input
           className="grow"
@@ -130,6 +131,13 @@ export default function Targets() {
         <span className="ig-muted">hours</span>
         <button type="submit" className="ig-btn primary">Add</button>
       </form>
+
+      {platform === 'x' && (
+        <p className="ig-note ig-muted">
+          X only answers through its paid API. To add your token, run scripts\set_x_token.ps1 in the app folder, then
+          restart the app. A daily check reads the profile; posts are only read when you ask.
+        </p>
+      )}
 
       <div className="ig-tabs">
         {STATUSES.map((s) => (
@@ -171,6 +179,7 @@ export default function Targets() {
               <div>
                 <b>{t.username}</b>
                 <div className="ig-muted">
+                  {t.platform !== 'instagram' && `${platformName(t.platform)}${t.display_name ? ' · ' : ''}`}
                   {t.display_name}{t.is_private ? `${t.display_name ? ' · ' : ''}Private` : ''}
                 </div>
               </div>

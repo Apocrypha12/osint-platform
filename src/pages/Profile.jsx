@@ -3,12 +3,14 @@ import { useParams } from 'react-router-dom';
 import LiveView from './LiveView';
 import PostGrid from './PostGrid';
 import HikerStories from '../components/HikerStories';
-import UsernameSearch from '../components/UsernameSearch';
+import OtherAccounts from '../components/OtherAccounts';
 import PostAnalysis from '../components/PostAnalysis';
-import DossierSearch from '../components/DossierSearch';
+import { platformName } from '../components/platforms';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Profile.css';
 import '../styles/Instagram.css';
+
+const WITH_POSTS = ['instagram', 'tiktok', 'snapchat', 'x'];
 
 function Profile() {
   const { id } = useParams();
@@ -65,6 +67,7 @@ function Profile() {
     return <div className="profile empty">Profile not found</div>;
   }
 
+  const isInstagram = profile.platform === 'instagram';
   const owner = {
     targetId: id,
     username: profile.username,
@@ -79,7 +82,7 @@ function Profile() {
         <div className="ig-header-info">
           <div className="ig-name-row">
             <h2>{profile.username}</h2>
-            {profile.platform === 'instagram' && (
+            {isInstagram && (
               <>
                 <button
                   className="ig-btn primary"
@@ -95,11 +98,18 @@ function Profile() {
                 </button>
               </>
             )}
+            {!isInstagram && (
+              <button className="ig-btn primary" onClick={() => window.api.openTarget(Number(id))}>
+                View on {platformName(profile.platform)}
+              </button>
+            )}
           </div>
           <div className="ig-stats">
-            <span><b>{formatCount(profile.post_count)}</b> posts</span>
+            {(isInstagram || profile.post_count != null) && <span><b>{formatCount(profile.post_count)}</b> posts</span>}
             <span><b>{formatCount(profile.follower_count)}</b> followers</span>
-            <span><b>{formatCount(profile.following_count)}</b> following</span>
+            {(isInstagram || profile.following_count != null) && (
+              <span><b>{formatCount(profile.following_count)}</b> following</span>
+            )}
           </div>
           <div className="ig-bio">
             <b>{profile.display_name}</b>
@@ -109,15 +119,22 @@ function Profile() {
         </div>
       </header>
 
-      {profile.platform === 'instagram' && (
+      {isInstagram && <div className="profile-tools"><HikerStories targetId={Number(id)} /></div>}
+      <OtherAccounts key={profile.username} username={profile.username} displayName={profile.display_name} />
+      <PostAnalysis targetId={Number(id)} />
+      {WITH_POSTS.includes(profile.platform) && (
+        <PostGrid
+          targetId={Number(id)}
+          platform={profile.platform}
+          owner={owner}
+          onOpen={openLive}
+          onDownload={downloadPost}
+          busy={downloading}
+        />
+      )}
+
+      {isInstagram && (
         <>
-          <div className="profile-tools">
-            <HikerStories targetId={Number(id)} />
-            <UsernameSearch username={profile.username} />
-            <DossierSearch username={profile.username} displayName={profile.display_name} />
-          </div>
-          <PostAnalysis targetId={Number(id)} />
-          <PostGrid targetId={Number(id)} owner={owner}onOpen={openLive} onDownload={downloadPost} busy={downloading} />
           <div ref={liveView}>
             {openUrl && (
               <button className="btn btn-primary live-action" onClick={() => openLive(null)}>

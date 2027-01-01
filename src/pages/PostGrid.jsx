@@ -25,7 +25,7 @@ function PostBadge({ files }) {
   return null;
 }
 
-function PostGrid({ targetId, owner, onOpen, onDownload, busy }) {
+function PostGrid({ targetId, platform, owner, onOpen, onDownload, busy }) {
   const [posts, setPosts] = useState([]);
   const [runningFor, setRunningFor] = useState(null);
   const [message, setMessage] = useState(null);
@@ -46,14 +46,16 @@ function PostGrid({ targetId, owner, onOpen, onDownload, busy }) {
     setMessage(null);
     refresh();
     window.api.getTargets().then((targets) => {
-      if (active) setPaid(targets.find((t) => t.id === targetId)?.provider_override === 'hikerapi');
+      if (active) setPaid(targets.find((t) => t.id === targetId)?.provider_override ? 'HikerAPI' : platform === 'x' && 'the X API');
     });
     const timer = setInterval(refresh, REFRESH_MS);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [targetId]);
+  }, [targetId, platform]);
+
+  const isInstagram = platform === 'instagram';
 
   const fetchPosts = async () => {
     setMessage(null);
@@ -79,14 +81,18 @@ function PostGrid({ targetId, owner, onOpen, onDownload, busy }) {
         )}
       </div>
       {paid && !running && (
-        <p className="posts-note">This target goes through HikerAPI. Each page of posts is one paid request.</p>
+        <p className="posts-note">This target goes through {paid}, which charges for reading posts.</p>
       )}
       {running && <p className="posts-note">Getting posts, about 3 seconds each. They appear here as they arrive.</p>}
       {message && <p className="posts-note">{message}</p>}
       <div className="photo-grid">
         {posts.map((post) => (
           <div key={post.id} className="photo-card">
-            <button className="photo-open" title={post.caption || ''} onClick={() => (savedFiles(post).length ? setViewing(post) : onOpen(post.url))}>
+            <button className="photo-open" title={post.caption || ''} onClick={() => {
+              if (savedFiles(post).length) setViewing(post);
+              else if (isInstagram) onOpen(post.url);
+              else window.api.openSavedPost(post.id);
+            }}>
               <img src={`media://${post.platform}/${post.post_id}.jpg`} alt={post.caption || 'Post'} loading="lazy" />
               <PostBadge files={savedFiles(post)} />
               <span>
@@ -94,9 +100,11 @@ function PostGrid({ targetId, owner, onOpen, onDownload, busy }) {
                 <b>💬 {formatCount(post.comment_count)}</b>
               </span>
             </button>
-            <button className="photo-download" disabled={busy} onClick={() => onDownload(post.post_id)}>
-              Download
-            </button>
+            {isInstagram && (
+              <button className="photo-download" disabled={busy} onClick={() => onDownload(post.post_id)}>
+                Download
+              </button>
+            )}
           </div>
         ))}
       </div>

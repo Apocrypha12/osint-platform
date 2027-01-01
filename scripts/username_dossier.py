@@ -1,4 +1,5 @@
 """Username check across Maigret's site database, run as its command-line tool, then checked against each page."""
+import html
 import json
 import re
 import secrets
@@ -29,7 +30,8 @@ def find_handle(username: str, top_sites: int = 50, display_name: str = "", db=N
         subprocess.run(
             [sys.executable, "-m", "maigret", username, "--top-sites", str(top_sites),
              "-J", "simple", "-fo", folder, "--no-color", "--no-progressbar"],
-            capture_output=True, timeout=TIMEOUT, check=False,
+            # The app worker is waiting on its own stdin; a program that inherits it freezes on Windows.
+            stdin=subprocess.DEVNULL, capture_output=True, timeout=TIMEOUT, check=False,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         report = Path(folder) / f"report_{username}_simple.json"
@@ -66,7 +68,7 @@ def _tier(url: str, username: str, display_name: str):
     text = _page(url)
     if text is None or username.lower() not in text:
         return None
-    if display_name.strip() and display_name.strip().lower() in text:
+    if shows_person(text, display_name, username):
         return "likely"
     # Some sites repeat any name from the address, so a page for a made-up name must not look the same.
     made_up = f"zq{secrets.token_hex(6)}"
@@ -74,6 +76,14 @@ def _tier(url: str, username: str, display_name: str):
     if start < 0 or made_up in (_page(url[:start] + made_up + url[start + len(username):]) or ""):
         return None
     return "candidate"
+
+
+def shows_person(text: str, display_name: str, username: str) -> bool:
+    """Whether a page names the person. One word, or the username again, would match too many strangers."""
+    words = re.findall(r"[^\W\d_]+", display_name.lower())[:2]
+    if len(words) < 2 or "".join(words) in re.sub(r"[\W_]", "", username.lower()):
+        return False
+    return " ".join(words) in " ".join(html.unescape(text).split())
 
 
 def _page(url: str):

@@ -35,6 +35,7 @@ class PlatformAdapter(ABC):
 
     platform: str = "unknown"
     capabilities: Capability = Capability.PROFILE
+    paid = False  # a paid platform is never read for new posts by itself
 
     def __init__(self, session_dir: Path | str, config: dict = None, downloader=None):
         self.session_dir = Path(session_dir)

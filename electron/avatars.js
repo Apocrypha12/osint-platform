@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const PHOTO_HOSTS = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/;
+const PHOTO_HOSTS = /(^|\.)(cdninstagram\.com|fbcdn\.net|tiktokcdn(-\w+)?\.com|sc-cdn\.net|twimg\.com)$/;
 
 // Returns the cached profile photo's path, downloading it first if needed, or null.
 async function avatarFile({ targetId, url, folder, fetch }) {

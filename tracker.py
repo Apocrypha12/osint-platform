@@ -312,7 +312,7 @@ class FollowerTracker:
                     new_ids.append(p.post_id)
             else:  # already known — refresh engagement metrics
                 conn.execute(
-                    """UPDATE posts SET last_seen_at=?, like_count=?, comment_count=?
+                    """UPDATE posts SET last_seen_at=?, like_count=COALESCE(?, like_count), comment_count=COALESCE(?, comment_count)
                        WHERE platform=? AND post_id=?""",
                     (
                         now,
@@ -362,7 +362,7 @@ class FollowerTracker:
                 known = row is not None
                 files = json.loads(row["media_urls"]) if known and row["media_urls"] else None
                 if files is None and self.save_media:
-                    files = self._save_media(post)
+                    files = adapter.save_media(post, self._media_folder()) if hasattr(adapter, "save_media") else self._save_media(post)
                 self._record_posts(
                     conn, target_id, [post], source="feed", event="new_post", baseline=not caught_up
                 )
@@ -394,7 +394,7 @@ class FollowerTracker:
                 "SELECT id, provider_override FROM targets WHERE platform=? AND username=?",
                 (self.platform, self.username),
             ).fetchone()
-            if target["provider_override"]:
+            if target["provider_override"] or getattr(self.adapter, "paid", False):
                 return {"skipped": "each request is paid"}
             last = conn.execute(
                 """SELECT MAX(started_at) AS at FROM scrape_runs
@@ -410,8 +410,8 @@ class FollowerTracker:
             ).fetchall()
         finally:
             conn.close()
-        if not counts:
-            return {"skipped": "no post count"}
+        if not counts:  # Snapchat does not say how many posts there are
+            return self.poll_posts(limit=50)
         # The previous count catches a new post after an old one was deleted; the older one, a fetch that failed.
         earlier = [row["post_count"] for row in counts[1:2]]
         earlier += [row["post_count"] for row in counts if row["captured_at"] <= last][:1]
@@ -419,13 +419,17 @@ class FollowerTracker:
             return {"new": 0}
         return self.poll_posts(limit=50)
 
+    def _media_folder(self) -> Path:
+        folder = Path(self.db_path).parent / "media" / self.platform
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+
     def _save_media(self, post) -> list[str] | None:
         """Keep local copies, because the platform's links expire.
 
         Returns the file names, or None if any download failed so a later run retries.
         """
-        folder = Path(self.db_path).parent / "media" / self.platform
-        folder.mkdir(parents=True, exist_ok=True)
+        folder = self._media_folder()
         files = []
         try:
             cover = folder / f"{post.post_id}.jpg"

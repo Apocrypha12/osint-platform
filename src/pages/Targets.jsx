@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 export default function Targets() {
   const [platform, setPlatform] = useState('instagram');
@@ -46,8 +47,8 @@ export default function Targets() {
           <option value="threads">Threads</option>
           <option value="snapchat">Snapchat</option>
           <option value="facebook">Facebook</option>
-          <option value="reddit">Reddit</option>
-          <option value="x">X</option>
+          <option value="reddit" disabled>Reddit (not available)</option>
+          <option value="x" disabled>X (not available)</option>
         </select>
 
         <input
@@ -69,7 +70,7 @@ export default function Targets() {
       <ul>
         {targets.map((t) => (
           <li key={t.id}>
-            {t.platform}: {t.username} — every {t.interval_hours}h
+            {t.platform}: <Link to={`/profile/${t.id}`} style={{ color: '#8fa4ff' }}>{t.username}</Link> — every {t.interval_hours}h
             <button onClick={() => remove(t.id)}>Remove</button>
           </li>
         ))}

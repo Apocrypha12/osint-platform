@@ -5,6 +5,7 @@ import './styles/App.css';
 function App() {
   const location = useLocation();
   const [isSchedulerRunning, setIsSchedulerRunning] = useState(false);
+  const [schedulerResult, setSchedulerResult] = useState(null);
 
   // Initialize and check API
   useEffect(() => {
@@ -23,20 +24,18 @@ function App() {
   const handleRunScheduler = async () => {
     try {
       setIsSchedulerRunning(true);
-      const result = await window.api.runScheduler();
-      console.log('Scheduler result:', result);
-      setTimeout(() => setIsSchedulerRunning(false), 3000);
+      setSchedulerResult(null);
+      setSchedulerResult(await window.api.runScheduler());
     } catch (error) {
-      console.error('Error running scheduler:', error);
+      setSchedulerResult({ ok: false, output: error.message });
+    } finally {
       setIsSchedulerRunning(false);
     }
   };
 
   const handleStopScheduler = async () => {
     try {
-      const result = await window.api.stopScheduler();
-      console.log('Stop result:', result);
-      setIsSchedulerRunning(false);
+      await window.api.stopScheduler();
     } catch (error) {
       console.error('Error stopping scheduler:', error);
     }
@@ -99,6 +98,15 @@ function App() {
 
       {/* Main Content */}
       <main className="main-content">
+        {schedulerResult && (
+          <div style={{ marginBottom: 20 }}>
+            <strong>{schedulerResult.ok ? 'Scheduler finished' : 'Scheduler failed'}</strong>{' '}
+            <button onClick={() => setSchedulerResult(null)}>Dismiss</button>
+            <pre style={{ whiteSpace: 'pre-wrap', maxHeight: 240, overflow: 'auto' }}>
+              {schedulerResult.output}
+            </pre>
+          </div>
+        )}
         <Outlet />
       </main>
     </div>

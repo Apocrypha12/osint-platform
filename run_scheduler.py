@@ -5,16 +5,15 @@ import argparse
 import os
 from pathlib import Path
 
-from db import init_db, connect
+from db import init_db
 from scheduler import SerialScheduler
 from registry import get_adapter
-from scrapling_client import ScraplingClient
 from preflight import preflight
 
 
-def adapter_factory(platform: str, client: ScraplingClient) -> object:
+def adapter_factory(platform: str) -> object:
     """Create adapter with platform-specific config."""
-    cfg = {"client": client}
+    cfg = {}
 
     # Facebook: pass cookie file from environment
     if platform == "facebook":
@@ -65,11 +64,6 @@ def main():
         action="store_true",
         help="Skip credential/dependency checks",
     )
-    parser.add_argument(
-        "--skip-snapchat-check",
-        action="store_true",
-        help="Don't check if Snapchat scraper is running",
-    )
     args = parser.parse_args()
 
     db_path = Path(args.db)
@@ -77,9 +71,7 @@ def main():
 
     # Preflight checks (unless --skip-preflight)
     if not args.skip_preflight:
-        errors, warnings = preflight(
-            db_path, check_snapchat=not args.skip_snapchat_check
-        )
+        errors, warnings = preflight(db_path)
         for w in warnings:
             print(f"WARN: {w}")
         if errors:
@@ -87,34 +79,21 @@ def main():
                 print(f"ERROR: {e}")
             raise SystemExit(1)
 
-    conn = connect(db_path)
-
-    try:
-        if args.add:
-            platform, username = args.add
-            cursor = conn.execute(
-                "INSERT INTO targets (platform, username, added_at) "
-                "VALUES (?, ?, datetime('now')) RETURNING id",
-                (platform, username),
-            )
-            target_id = cursor.fetchone()[0]
-            conn.execute(
-                "INSERT INTO target_schedule (target_id, interval_hours, priority) "
-                "VALUES (?, ?, ?)",
-                (target_id, args.interval, 0),
-            )
-            conn.commit()
-            print(f"Added {platform}:{username} (target_id={target_id})")
+    sched = SerialScheduler(db_path, adapter_factory)
+    if args.add:
+        platform, username = args.add
+        sched.add_target(platform, username, interval_hours=args.interval)
+        print(f"Added {platform}:{username}")
+    elif args.once:
+        count = sched.run_once()
+        if count:
+            print(f"Polled {count} target(s), {sched.failed} failed")
         else:
-            client = ScraplingClient()
-            sched = SerialScheduler(db_path, adapter_factory, client)
-            if args.once:
-                count = sched.run_once()
-                print(f"Polled {count} target(s)")
-            else:
-                sched.run()
-    finally:
-        conn.close()
+            print("No targets are due yet")
+        if sched.failed:
+            raise SystemExit(1)
+    else:
+        sched.run()
 
 
 if __name__ == "__main__":

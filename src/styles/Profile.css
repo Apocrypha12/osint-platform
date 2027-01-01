@@ -73,6 +73,14 @@
   gap: var(--spacing-lg);
 }
 
+.instagram-view {
+  display: flex;
+  height: 85vh;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
 .section {
   background: var(--bg-secondary);
   border: 1px solid var(--border);

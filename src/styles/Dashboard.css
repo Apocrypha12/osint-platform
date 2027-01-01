@@ -80,6 +80,45 @@
   font-size: 16px;
 }
 
+.chart-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+}
+
+.chart-note {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.accounts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.accounts-table th,
+.accounts-table td {
+  padding: var(--spacing-sm);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.accounts-table th {
+  color: var(--text-secondary);
+  font-weight: normal;
+}
+
+.accounts-table .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.accounts-table a {
+  color: #8fa4ff;
+}
+
 /* Activity */
 .activity-section {
   background: var(--bg-secondary);

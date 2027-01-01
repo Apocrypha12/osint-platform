@@ -7,14 +7,7 @@ class InstagramAdapter(PlatformAdapter):
     """Instagram adapter using instaloader library."""
 
     platform = "instagram"
-    capabilities = (
-        Capability.PROFILE
-        | Capability.POSTS
-        | Capability.FOLLOWERS
-        | Capability.STORIES
-        | Capability.HIGHLIGHTS
-        | Capability.COMMENTS
-    )
+    capabilities = Capability.PROFILE
 
     def __init__(self, session_dir, config=None, downloader=None):
         super().__init__(session_dir, config, downloader)
@@ -24,8 +17,10 @@ class InstagramAdapter(PlatformAdapter):
         """Get Instagram profile info."""
         try:
             import instaloader
-            L = instaloader.Instaloader(user_agent="OSINT/1.0")
-            profile = L.get_profile(username)
+            L = instaloader.Instaloader(
+                user_agent="OSINT/1.0", max_connection_attempts=1, request_timeout=30
+            )
+            profile = instaloader.Profile.from_username(L.context, username)
             return Profile(
                 platform=self.platform,
                 user_id=str(profile.userid),
@@ -33,8 +28,8 @@ class InstagramAdapter(PlatformAdapter):
                 display_name=profile.full_name,
                 bio=profile.biography,
                 avatar_url=profile.profile_pic_url,
-                follower_count=profile.follower_count,
-                following_count=profile.following_count,
+                follower_count=profile.followers,
+                following_count=profile.followees,
                 post_count=profile.mediacount,
                 is_private=profile.is_private,
             )

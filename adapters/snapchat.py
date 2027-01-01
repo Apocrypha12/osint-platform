@@ -1,12 +1,29 @@
-"""Snapchat adapter for OSINT collection."""
-from adapter import PlatformAdapter, Capability
+"""Snapchat adapter: public profile info."""
+from adapter import Capability, PlatformAdapter
+from adapters.public_page import ProfileUnavailable, count_before, fetch, meta
 from models import Profile
 
 
 class SnapchatAdapter(PlatformAdapter):
-    """Snapchat adapter (placeholder)."""
     platform = "snapchat"
-    capabilities = Capability.PROFILE | Capability.STORIES
+    capabilities = Capability.PROFILE
 
     def get_profile(self, username: str) -> Profile:
-        raise NotImplementedError("Snapchat adapter not yet implemented")
+        page = fetch("https://www.snapchat.com/@{}", username).text
+        description = meta(page, "description") or ""
+        if f"(@{username})".lower() not in description.lower():
+            raise ProfileUnavailable(f"No public Snapchat profile found for {username}")
+        bio = [
+            part
+            for part in description.split(" | ")[1:]
+            if "Subscriber" not in part and not part.startswith("Last updated")
+        ]
+        return Profile(
+            platform=self.platform,
+            user_id=None,
+            username=username,
+            display_name=(meta(page, "og:title") or username).removesuffix(" on Snapchat"),
+            bio=" | ".join(bio) or None,
+            avatar_url=meta(page, "og:image"),
+            follower_count=count_before(description, "Subscribers?"),
+        )

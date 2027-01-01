@@ -17,6 +17,7 @@ class Capability(Flag):
     STORIES = auto()
     HIGHLIGHTS = auto()
     COMMENTS = auto()
+    COLLAB_POSTS = auto()
 
 
 class NotSupported(Exception):

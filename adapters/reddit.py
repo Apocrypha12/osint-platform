@@ -15,13 +15,4 @@ class RedditAdapter(PlatformAdapter):
 
     def get_profile(self, username: str) -> Profile:
         """Get Reddit user profile info."""
-        try:
-            import praw
-            # Placeholder - requires PRAW credentials
-            return Profile(
-                platform=self.platform,
-                user_id=username,
-                username=username,
-            )
-        except Exception as e:
-            raise RuntimeError(f"Failed to get Reddit profile: {e}")
+        raise NotImplementedError("Reddit is not supported: it blocks signed-out access")

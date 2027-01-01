@@ -85,7 +85,7 @@ def stagger_next_due(db_path: Path) -> int:
     conn = connect(db_path)
     try:
         rows = conn.execute(
-            "SELECT target_id, interval_hours FROM target_schedule "
+            "SELECT target_id, interval_seconds FROM target_schedule "
             "ORDER BY target_id"
         ).fetchall()
         n = len(rows)
@@ -93,7 +93,7 @@ def stagger_next_due(db_path: Path) -> int:
             return 0
 
         for i, r in enumerate(rows):
-            offset = (i / n) * r["interval_hours"] * 3600
+            offset = (i / n) * r["interval_seconds"]
             due = _now() + timedelta(seconds=offset)
             conn.execute(
                 "UPDATE target_schedule SET next_due_at=? WHERE target_id=?",
@@ -120,7 +120,7 @@ if __name__ == "__main__":
 
     sched = SerialScheduler(
         db,
-        lambda p, c: get_adapter(p, Path("sessions"), {"client": c})
+        lambda p: get_adapter(p, Path("sessions"))
     )
 
     platforms = [args.platform] if args.platform else list(SEEDS)

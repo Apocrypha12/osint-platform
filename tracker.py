@@ -6,13 +6,14 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from adapter import Capability
 from db import connect, utcnow_iso
 
 
 class FollowerTracker:
     """Track followers and posts for a target, emit follow/post events."""
 
-    def __init__(self, db_path: Path, platform: str, username: str, adapter):
+    def __init__(self, db_path: Path, adapter, platform: str, username: str):
         self.db_path = db_path
         self.platform = platform
         self.username = username
@@ -43,7 +44,11 @@ class FollowerTracker:
         conn.execute(
             """INSERT OR IGNORE INTO targets (platform, username, user_id, added_at)
                VALUES (?, ?, ?, ?)""",
-            (self.platform, profile.username, profile.user_id, utcnow_iso()),
+            (self.platform, self.username, profile.user_id, utcnow_iso()),
+        )
+        conn.execute(
+            "UPDATE targets SET user_id=? WHERE platform=? AND username=?",
+            (profile.user_id, self.platform, self.username),
         )
         row = conn.execute(
             "SELECT id FROM targets WHERE platform=? AND username=?",
@@ -51,18 +56,20 @@ class FollowerTracker:
         ).fetchone()
         return row["id"]
 
-    # -- followers ---------------------------------------------------------
-    def poll(self) -> dict:
-        """Poll followers: fetch → save profile → load prev snapshot → diff → emit events."""
+    # -- profile -----------------------------------------------------------
+    def poll_profile(self) -> dict:
+        """Fetch the profile and save a snapshot."""
         conn = connect(self.db_path)
-        run_id = self._start_run(conn, None, "followers")
+        target = conn.execute(
+            "SELECT id FROM targets WHERE platform=? AND username=?",
+            (self.platform, self.username),
+        ).fetchone()
+        run_id = self._start_run(conn, target["id"] if target else None, "profile")
+        conn.commit()  # release the write lock while the network request runs
         try:
             profile = self.adapter.get_profile(self.username)
             target_id = self._upsert_target(conn, profile)
             conn.execute("UPDATE scrape_runs SET target_id=? WHERE id=?", (target_id, run_id))
-
-            # Save profile snapshot
-            now = utcnow_iso()
             conn.execute(
                 """INSERT INTO profile_snapshots
                    (target_id, platform, user_id, username, display_name, bio,
@@ -73,9 +80,30 @@ class FollowerTracker:
                     target_id, self.platform, profile.user_id, profile.username,
                     profile.display_name, profile.bio, profile.avatar_url,
                     profile.follower_count, profile.following_count, profile.post_count,
-                    profile.is_private, json.dumps(profile.raw), now,
+                    profile.is_private, json.dumps(profile.raw), utcnow_iso(),
                 ),
             )
+            self._finish_run(conn, run_id, "ok", 1)
+            conn.commit()
+            return {"followers": profile.follower_count, "posts": profile.post_count}
+        except Exception as e:
+            self._finish_run(conn, run_id, "error", 0, str(e))
+            conn.commit()
+            raise
+        finally:
+            conn.close()
+
+    # -- followers ---------------------------------------------------------
+    def poll(self) -> dict:
+        """Poll followers: fetch → load prev snapshot → diff → emit events."""
+        conn = connect(self.db_path)
+        run_id = self._start_run(conn, None, "followers")
+        try:
+            profile = self.adapter.get_profile(self.username)
+            target_id = self._upsert_target(conn, profile)
+            conn.execute("UPDATE scrape_runs SET target_id=? WHERE id=?", (target_id, run_id))
+
+            now = utcnow_iso()
 
             # Fetch followers
             followers = self.adapter.get_followers(profile)
@@ -274,8 +302,8 @@ class FollowerTracker:
 
     # -- unified poll -------------------------------------------------------
     def poll_all(self) -> dict:
-        """Followers, posts, and collab posts. Each pass independent."""
-        out: dict = {}
+        """Profile first (failure aborts the poll), then each supported pass independently."""
+        out: dict = {"profile": self.poll_profile()}
         for name, fn, cap in (
             ("followers", self.poll, Capability.FOLLOWERS),
             ("posts", self.poll_posts, Capability.POSTS),
@@ -288,10 +316,3 @@ class FollowerTracker:
             except Exception as e:
                 out[name] = {"error": repr(e)}
         return out
-
-
-# Placeholder for Capability enum (defined in adapter.py)
-class Capability:
-    FOLLOWERS = 0
-    POSTS = 1
-    COLLAB_POSTS = 2

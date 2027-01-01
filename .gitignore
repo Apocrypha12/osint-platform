@@ -52,3 +52,6 @@ out/
 .vscode/
 .idea/
 *.code-workspace
+# Built and downloaded binaries
+/*.exe
+/electron.zip

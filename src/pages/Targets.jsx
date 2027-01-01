@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import StrategyHealthPanel from '../components/StrategyHealthPanel';
+import InstagramLogin from '../components/InstagramLogin';
 import InstagramAvatar, { formatCount } from '../components/InstagramAvatar';
 import '../styles/Instagram.css';
 
@@ -17,6 +18,8 @@ export default function Targets() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [reprobing, setReprobing] = useState(null);
+  const [instagramView, setInstagramView] = useState(false);
+  const [loginNeeded, setLoginNeeded] = useState(false);
 
   const load = async () => {
     if (!window.api) {
@@ -66,8 +69,10 @@ export default function Targets() {
       return;
     }
     setReprobing(id);
+    setInstagramView(true);
     try {
       const result = await window.api.bypass.reprobe(id);
+      setLoginNeeded(Boolean(result.loginNeeded));
       setError(result.ok ? null : `Still restricted: ${result.message}`);
     } catch (e) {
       setError(e.message);
@@ -94,6 +99,7 @@ export default function Targets() {
   return (
     <div className="ig">
       {error && <p className="ig-error">{error}</p>}
+      {instagramView && <InstagramLogin needed={loginNeeded} />}
 
       <form className="ig-add" onSubmit={add}>
         <select aria-label="Platform" value={platform} onChange={(e) => setPlatform(e.target.value)}>

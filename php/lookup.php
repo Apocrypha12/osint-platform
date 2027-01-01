@@ -21,7 +21,7 @@ foreach (['getAccount', 'getAccountInfo'] as $method) {
             'id' => (string) $account->getId(),
             'full_name' => $account->getFullName(),
             'biography' => $account->getBiography(),
-            'profile_pic_url_hd' => $account->getProfilePicUrlHd() ?: $account->getProfilePicUrl(),
+            'profile_pic_url' => $account->getProfilePicUrlHd() ?: $account->getProfilePicUrl(),
             'edge_followed_by' => ['count' => $account->getFollowedByCount()],
             'edge_follow' => ['count' => $account->getFollowsCount()],
             'edge_owner_to_timeline_media' => ['count' => $account->getMediaCount()],

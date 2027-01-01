@@ -13,6 +13,7 @@ const { createDownloads, deliver } = require('./mdm');
 const { callPy } = require('./py_bridge');
 const { storyFiles } = require('./stories');
 const { avatarFile } = require('./avatars');
+const { signedInProfile, waitForPage } = require('./signed_in');
 const { registerFeatureHandlers } = require('./ipc/features');
 
 const ROOT = path.join(__dirname, '..');
@@ -279,6 +280,19 @@ function checkTargetFollows(sender, targetId) {
   );
 }
 
+// Tries without a login first. The signed-in account is used only when that finds nothing.
+async function reprobe(sender, targetId) {
+  const anonymous = await callPy('scripts.reprobe_restricted', 'run_one', { target_id: targetId });
+  if (anonymous.ok) return anonymous;
+  const result = await runInstagramJob(sender, 'reprobe-progress', async () => {
+    const { username } = await get("SELECT username FROM targets WHERE id = ? AND platform = 'instagram'", [targetId]);
+    await waitForPage(findInstagramPage);
+    const user = await signedInProfile(instagram(), username);
+    await callPy('scripts.reprobe_restricted', 'save_signed_in', { target_id: targetId, user });
+  });
+  return { ok: result.ok, message: result.output, loginNeeded: result.loginNeeded };
+}
+
 const followSentence = (e) => {
   const [who, whom] = e.direction === 'following' ? [e.target, e.username] : [e.username, e.target];
   return `${who} ${e.event === 'follow' ? 'followed' : 'unfollowed'} ${whom}`;
@@ -418,8 +432,7 @@ function registerHandlers() {
     callPy('adapters.bypass_log', 'health_trends', { days: days || 30 }));
   ipcMain.handle('bypass:alerts', () => callPy('adapters.bypass_log', 'week_over_week', {}));
   ipcMain.handle('bypass:reenable', (_event, strategy) => callPy('adapters.bypass_log', 'reenable', { strategy }));
-  ipcMain.handle('bypass:reprobe', (_event, targetId) =>
-    callPy('scripts.reprobe_restricted', 'run_one', { target_id: targetId }));
+  ipcMain.handle('bypass:reprobe', (event, targetId) => reprobe(event.sender, targetId));
 
   ipcMain.handle('delete-target', async (_event, id) => {
     await run('DELETE FROM targets WHERE id = ?', [id]);

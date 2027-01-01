@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from adapters.bypass_log import prune_dead_strategies, snapshot_health  # noqa: E402
+from adapters.instagram import InstagramAdapter  # noqa: E402
 from db import connect, init_db  # noqa: E402
 from registry import get_adapter  # noqa: E402
 from tracker import FollowerTracker  # noqa: E402
@@ -33,6 +34,23 @@ def run_one(db, target_id: int) -> dict:
         return {"ok": True}
     except RuntimeError as exc:
         return {"ok": False, "message": str(exc)}
+
+
+class _SignedInResult:
+    """A profile the app already read with its Instagram login, saved like any other check."""
+
+    def __init__(self, username: str, user: dict):
+        self.username, self.user = username, user
+
+    def fetch_profile_status(self, username, session=None, disabled=None):
+        profile = InstagramAdapter._profile_from_web_json(InstagramAdapter, self.user, self.username)
+        return {"status": "ok", "user": profile, "attempts": [{"ok": True, "strategy": "signed_in"}]}
+
+
+def save_signed_in(db, target_id: int, user: dict) -> dict:
+    username = db.execute("SELECT username FROM targets WHERE id = ?", (target_id,)).fetchone()["username"]
+    _probe(_SignedInResult(username, user), username)
+    return {"ok": True}
 
 
 def run() -> int:

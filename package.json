@@ -3,6 +3,7 @@
   "version": "0.1.3",
   "description": "OSINT Platform - Multi-platform social media intelligence collection system",
   "main": "electron/main.js",
+  "homepage": ".",
   "author": "OSINT Platform",
   "license": "MIT",
   "scripts": {

@@ -3,8 +3,6 @@ from __future__ import annotations
 
 from typing import Iterator
 
-from xdk import Client
-
 from adapter import PlatformAdapter, Capability, AuthRequired
 from models import Profile, Post, FollowerRecord, Comment
 
@@ -32,10 +30,9 @@ class XAdapter(PlatformAdapter):
             raise AuthRequired("X API requires X_BEARER_TOKEN environment variable")
 
         try:
+            from xdk import Client  # optional: only needed for X targets
+
             self._client = Client(bearer_token=bearer_token)
-            # Test token validity by making a simple request
-            # This also checks if token has proper scope
-            self._client.get_me()
             self._authed = True
             return True
         except Exception as e:

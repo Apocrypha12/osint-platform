@@ -9,8 +9,10 @@ const { createInstagram, keepLogin } = require('./instagram');
 const { downloadStory } = require('./stories');
 
 const ROOT = path.join(__dirname, '..');
-const DB_PATH = path.join(ROOT, 'osint.db');
-const SCHEDULER_PATH = path.join(ROOT, 'run_scheduler.exe');
+// An installed app cannot write inside its own package, so its data lives in userData.
+const DATA = app.isPackaged ? app.getPath('userData') : ROOT;
+const DB_PATH = path.join(DATA, 'osint.db');
+const SCHEDULER_PATH = path.join(app.isPackaged ? process.resourcesPath : ROOT, 'run_scheduler.exe');
 
 let db;
 let schedulerProcess = null;
@@ -64,7 +66,7 @@ function runScheduler(args) {
   return new Promise((resolve) => {
     let output = '';
     const child = spawn(SCHEDULER_PATH, [...args, '--db', DB_PATH], {
-      cwd: ROOT,
+      cwd: DATA,
       windowsHide: true,
       env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
     });
@@ -111,7 +113,7 @@ function downloadPost(shortcode) {
     execFile(
       SCHEDULER_PATH,
       ['--download', `code:${shortcode}`, downloadsDir()],
-      { cwd: ROOT, windowsHide: true },
+      { cwd: DATA, windowsHide: true },
       (err, stdout, stderr) => resolve({ ok: !err, output: (stdout || stderr || err.message).trim() })
     );
   });
@@ -146,7 +148,7 @@ function serveMedia(request) {
   if (!/^[a-z]+$/.test(hostname) || !/^\/[\w-]+\.(jpg|mp4)$/.test(pathname)) {
     return new Response(null, { status: 404 });
   }
-  return net.fetch(pathToFileURL(path.join(ROOT, 'media', hostname, pathname)).toString(), {
+  return net.fetch(pathToFileURL(path.join(DATA, 'media', hostname, pathname)).toString(), {
     headers: request.headers,
   });
 }
@@ -406,7 +408,7 @@ function registerHandlers() {
     try {
       const fs = require('fs');
       const path = require('path');
-      const outDir = path.join(ROOT, 'public', 'seo');
+      const outDir = path.join(DATA, 'public', 'seo');
       fs.mkdirSync(outDir, { recursive: true });
 
       const targetList = targets || (await all('SELECT id FROM targets')).map(t => t.id);
@@ -454,7 +456,8 @@ function createWindow() {
     console.error('PRELOAD ERROR:', preloadPath, error);
   });
 
-  win.loadURL('http://localhost:3000');
+  if (app.isPackaged) win.loadFile(path.join(ROOT, 'build', 'index.html'));
+  else win.loadURL('http://localhost:3000');
 }
 
 app.whenReady().then(async () => {

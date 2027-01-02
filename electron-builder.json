@@ -1,13 +1,16 @@
 {
   "appId": "com.osint-platform.app",
   "productName": "OSINT Platform",
+  "npmRebuild": false,
+  "extends": null,
   "directories": {
-    "buildResources": "public"
+    "buildResources": "public",
+    "output": "release"
   },
   "files": [
     "build/**/*",
-    "node_modules/**/*",
     "electron/**/*",
+    "schema.sql",
     "package.json"
   ],
   "win": {
@@ -24,9 +27,7 @@
           "x64"
         ]
       }
-    ],
-    "certificateFile": null,
-    "certificatePassword": null
+    ]
   },
   "nsis": {
     "oneClick": false,
@@ -53,5 +54,11 @@
     "provider": "github",
     "owner": "apocrypha12",
     "repo": "osint-platform"
-  }
+  },
+  "extraResources": [
+    {
+      "from": "dist/run_scheduler.exe",
+      "to": "run_scheduler.exe"
+    }
+  ]
 }

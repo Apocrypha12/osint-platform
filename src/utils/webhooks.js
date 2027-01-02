@@ -72,7 +72,7 @@ class WebhookManager {
   async deliverWebhook(webhook, event) {
     try {
       const payload = JSON.stringify(event);
-      const signature = this.signPayload(payload, webhook.secret);
+      const signature = await this.signPayload(payload, webhook.secret);
 
       const headers = {
         'Content-Type': 'application/json',
@@ -109,21 +109,15 @@ class WebhookManager {
     }
   }
 
-  signPayload(payload, secret) {
+  async signPayload(payload, secret) {
     if (!secret) return null;
 
-    // Simple HMAC-SHA256 signature
-    const crypto = window.crypto;
-    if (!crypto.subtle) {
-      console.warn('Crypto API not available');
-      return null;
-    }
-
-    // Note: Full implementation would use actual crypto library
-    return require('crypto')
-      .createHmac('sha256', secret)
-      .update(payload)
-      .digest('hex');
+    const encoder = new TextEncoder();
+    const key = await window.crypto.subtle.importKey(
+      'raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const signature = await window.crypto.subtle.sign('HMAC', key, encoder.encode(payload));
+    return Array.from(new Uint8Array(signature), b => b.toString(16).padStart(2, '0')).join('');
   }
 
   addEventListener(events, callback) {

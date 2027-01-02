@@ -7,7 +7,7 @@ a = Analysis(
     ['run_scheduler.py'],
     pathex=[],
     binaries=[],
-    datas=[('schema.sql', '.'), ('sessions', 'sessions'), ('adapters', 'adapters')],
+    datas=[('schema.sql', '.'), ('adapters', 'adapters')],
     hiddenimports=[
         'scrapling',
         'scrapling_client',
@@ -31,6 +31,7 @@ a = Analysis(
         'adapters.threads',
         'adapters.snapchat',
         'adapters.saas',
+        'adapters.x',
     ],
     hookspath=[],
     hooksconfig={},

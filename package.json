@@ -8,8 +8,8 @@
   "scripts": {
     "start": "cross-env BROWSER=none react-scripts start",
     "build": "react-scripts build",
-    "electron": "electron .",
-    "dev": "concurrently -k \"npm start\" \"wait-on http://localhost:3000 && electron .\"",
+    "electron": "node electron/start.js",
+    "dev": "concurrently -k \"npm start\" \"wait-on http://localhost:3000 && node electron/start.js\"",
     "webhook": "node server/stripe_webhook.js",
     "seo:export": "python scripts/export_seo.py"
   },

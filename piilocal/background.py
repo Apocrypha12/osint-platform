@@ -5,7 +5,7 @@ import zipfile
 from datetime import datetime, timezone
 
 from . import (alias, address, emailtrace, phone, recalls,
-               timeline, retention)
+               timeline, retention, budget)
 from .http import Transport
 
 PERMITTED = {
@@ -29,65 +29,52 @@ FCRA = ("NOT a Consumer Reporting Agency. Not for FCRA-regulated decisions "
         "without independent verification.\n")
 
 
-class Budget:
-    """Hard cap on requests. Free tiers die silently - make ceiling explicit."""
-    def __init__(self, cap=60):
-        self.cap, self.used = cap, 0
-
-    def spend(self):
-        self.used += 1
-        return self.used <= self.cap
-
-
 def run(identity_data, purpose="self-research", sources=None, redact=False,
-        out="bundle.zip", budget=60, transport=None):
+        out="bundle.zip", transport=None):
     """Run composite background check. Per-source isolation, legal gate, one bundle."""
     if purpose not in PERMITTED:
         raise SystemExit(f"purpose must be one of {sorted(PERMITTED)}")
 
     note, fcra = PERMITTED[purpose]
     t = transport or Transport()
-    b = Budget(budget)
+    budget.init()
     picked = sources or ["phone", "email", "alias"]
 
     sections, status = {}, {}
 
     # Phone
     if "phone" in picked and identity_data.get("phone"):
-        if b.spend():
+        if budget.spend("doh"):
             try:
                 sections["phone"] = phone.parse(identity_data["phone"])
                 status["phone"] = "ok"
             except Exception as e:
                 status["phone"] = f"error: {type(e).__name__}"
         else:
-            status["phone"] = "skipped: budget"
+            status["phone"] = "skipped: daily cap"
 
     # Email
     if "email" in picked and identity_data.get("email"):
-        if b.spend():
+        if budget.spend("doh"):
             try:
                 sections["email"] = emailtrace.analyze(identity_data["email"], t)
                 status["email"] = "ok"
             except Exception as e:
                 status["email"] = f"error: {type(e).__name__}"
         else:
-            status["email"] = "skipped: budget"
+            status["email"] = "skipped: daily cap"
 
     # Alias
     if "alias" in picked and identity_data.get("full_name"):
-        if b.spend():
-            try:
-                sections["alias"] = alias.variants(identity_data["full_name"])
-                status["alias"] = "ok"
-            except Exception as e:
-                status["alias"] = f"error: {type(e).__name__}"
-        else:
-            status["alias"] = "skipped: budget"
+        try:
+            sections["alias"] = alias.variants(identity_data["full_name"])
+            status["alias"] = "ok"
+        except Exception as e:
+            status["alias"] = f"error: {type(e).__name__}"
 
     # Address
     if "address" in picked and identity_data.get("addr1"):
-        if b.spend():
+        if budget.spend("census"):
             try:
                 addr = identity_data["addr1"]
                 if identity_data.get("city"):
@@ -103,7 +90,7 @@ def run(identity_data, purpose="self-research", sources=None, redact=False,
             except Exception as e:
                 status["address"] = f"error: {type(e).__name__}"
         else:
-            status["address"] = "skipped: budget"
+            status["address"] = "skipped: daily cap"
 
     # Build timeline if DOB present
     identity_id = identity_data.get("id", 0)

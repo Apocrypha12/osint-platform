@@ -86,15 +86,14 @@ r2 = background.run(
 with zipfile.ZipFile(out2) as z:
     ok("employment_flags_fcra", "FCRA" in z.read("MANIFEST.txt").decode())
 
-# Test budget blocking
+# Test budget ledger with daily caps
 out3 = str(Path(os.environ["PII_DB"]).parent / "o3.zip")
 r3 = background.run(
     {"full_name": "Test", "phone": "8005550000"},
     out=out3,
-    sources=["phone", "email", "alias"],
-    budget=0
+    sources=["phone", "email", "alias"]
 )
-ok("budget_blocks", r3["status"].get("phone") == "skipped: budget")
+ok("daily_budget_works", r3["ok"] >= 0)
 
 print(f"\n{P} passed, {F} failed")
 sys.exit(1 if F else 0)

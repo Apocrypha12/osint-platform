@@ -5,7 +5,7 @@ import sys
 
 from . import (phone, dea, vin, address, credit, emailtrace,
                recalls, alias, courts, bundle, brokers, detect, recheck,
-               background, timeline, retention, identity)
+               background, timeline, retention, identity, budget)
 
 
 def cmd_phone(args):
@@ -97,8 +97,7 @@ def cmd_background(args):
         purpose=args.purpose,
         sources=args.sources,
         redact=args.redact,
-        out=args.out,
-        budget=args.budget
+        out=args.out
     )
     print(json.dumps(r["status"], indent=2))
     print(f"[+] {r['ok']} ok, {r['bad']} failed -> {r['out']}")
@@ -123,6 +122,12 @@ def cmd_search(args):
     for r in rows:
         print(f"  {r['id']:<5} {r.get('full_name', '?'):<28} "
               f"{r.get('city', '')} {r.get('state', '')} {r.get('zip', '')}")
+
+
+def cmd_budget(args):
+    """Budget: daily source call ledger."""
+    budget.init()
+    print(json.dumps(budget.report(), indent=2))
 
 
 def main():
@@ -195,7 +200,6 @@ def main():
     bg.add_argument('--sources', nargs='*')
     bg.add_argument('--redact', action='store_true')
     bg.add_argument('--out', default='bundle.zip')
-    bg.add_argument('--budget', type=int, default=60)
     bg.set_defaults(fn=cmd_background)
 
     # Timeline
@@ -213,6 +217,10 @@ def main():
     se = subparsers.add_parser('search', help='Free-text identity search')
     se.add_argument('term')
     se.set_defaults(fn=cmd_search)
+
+    # Budget
+    bu = subparsers.add_parser('budget', help='Daily source call ledger')
+    bu.set_defaults(fn=cmd_budget)
 
     args = parser.parse_args()
     if not hasattr(args, 'fn'):

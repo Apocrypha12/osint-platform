@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "piilocal"
+version = "0.1.2"
+description = "Local-first personal exposure intelligence tooling"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+piilocal = "piilocal.cli:main"
+
+[tool.setuptools]
+packages = ["piilocal"]
+
+[tool.setuptools.package-data]
+piilocal = ["*.py"]

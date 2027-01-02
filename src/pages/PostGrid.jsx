@@ -99,7 +99,7 @@ function PostGrid({ targetId, platform, total, owner, onOpen, onDownload, busy }
               else if (isInstagram) onOpen(post.url);
               else window.api.openSavedPost(post.id);
             }}>
-              <img src={`media://${post.platform}/${post.post_id}.jpg`} alt={post.caption || 'Post'} loading="lazy" />
+              <Cover post={post} />
               <PostBadge files={savedFiles(post)} />
               <span>
                 <b>♥ {formatCount(post.like_count)}</b>
@@ -135,6 +135,12 @@ function PostGrid({ targetId, platform, total, owner, onOpen, onDownload, busy }
       )}
     </div>
   );
+}
+
+function Cover({ post }) {
+  const [missing, setMissing] = useState(false);
+  if (missing) return <em className="photo-text">{post.caption || 'No photo'}</em>;
+  return <img src={`media://${post.platform}/${post.post_id}.jpg`} alt={post.caption || 'Post'} loading="lazy" onError={() => setMissing(true)} />;
 }
 
 export default PostGrid;

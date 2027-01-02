@@ -8,6 +8,6 @@ const NAMES = {
 };
 
 // The platforms whose posts the app can save.
-export const WITH_POSTS = ['instagram', 'tiktok', 'snapchat', 'x'];
+export const WITH_POSTS = ['instagram', 'tiktok', 'snapchat', 'x', 'threads'];
 
 export const platformName = (platform) => NAMES[platform] || platform;

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from adapters import snapchat, tiktok, x
+from adapters import snapchat, threads, tiktok, x
 from db import connect, init_db
 from models import Post, Profile
 from registry import get_adapter
@@ -213,3 +213,40 @@ def test_a_tiktok_account_without_videos_is_not_an_error(tmp_path, monkeypatch):
 
     monkeypatch.setattr(tiktok, "YoutubeDL", Empty)
     assert list(adapter("tiktok", tmp_path).get_posts(Profile("tiktok", "1", "a"))) == []
+
+
+def thread(pk, taken_at, user="a", **extra):
+    return {"thread_items": [{"post": {"pk": pk, "code": f"c{pk}", "taken_at": taken_at, "user": {"username": user},
+                                       "caption": {"text": f"text {pk}"}, "like_count": 3,
+                                       "text_post_app_info": {"direct_reply_count": 1}, **extra}}]}
+
+
+def threads_page(*items, count=3):
+    data = json.dumps({"deep": [{"edges": [{"node": item} for item in items]}]})
+    return (f'<meta property="og:description" content="5 Followers \u2022 {count} Threads"/>'
+            f'<script type="application/json" data-x>{data}</script>')
+
+
+def test_threads_posts_from_both_tabs_newest_first(tmp_path, monkeypatch):
+    image = {"image_versions2": {"candidates": [{"url": "https://cdn.test/big.jpg"}, {"url": "https://cdn.test/small.jpg"}]}}
+    clip = {**image, "video_versions": [{"url": "https://cdn.test/v.mp4"}]}
+    text, album = thread("3", 300, video_versions=None, carousel_media=None), thread("1", 100, carousel_media=[image, clip])
+    pages = {"": threads_page(text, thread("9", 900, user="someone")), "/media": threads_page(album, text)}
+    monkeypatch.setattr(threads, "fetch", lambda url, name, headers: SimpleNamespace(text=pages[url.split("{}")[1]]))
+
+    first, second = adapter("threads", tmp_path).get_posts(Profile("threads", None, "A"))
+
+    assert (first.post_id, first.caption, first.like_count, first.comment_count) == ("3", "text 3", 3, 1)
+    assert (first.media_urls, first.cover_url) == ([], None)
+    assert second.url == "https://www.threads.com/@A/post/c1"
+    assert second.media_urls == ["https://cdn.test/big.jpg", "https://cdn.test/v.mp4"]
+    assert second.cover_url == "https://cdn.test/big.jpg"
+
+
+def test_threads_hiding_its_posts_is_an_error_but_an_empty_account_is_not(tmp_path, monkeypatch):
+    reader, who = adapter("threads", tmp_path), Profile("threads", None, "a")
+    monkeypatch.setattr(threads, "fetch", lambda *a: SimpleNamespace(text=threads_page()))
+    with pytest.raises(RuntimeError, match="did not show any posts"):
+        list(reader.get_posts(who))
+    monkeypatch.setattr(threads, "fetch", lambda *a: SimpleNamespace(text=threads_page(count=0)))
+    assert list(reader.get_posts(who)) == []

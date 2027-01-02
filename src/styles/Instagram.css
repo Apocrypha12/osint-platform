@@ -316,6 +316,22 @@
   aspect-ratio: 4 / 5;
 }
 
+/* A post that is only text shows its words in place of a photo */
+.ig.profile .photo-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 5;
+  padding: 24px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: #f5f5f5;
+  font-size: 16px;
+  font-style: normal;
+  line-height: 1.4;
+  text-align: center;
+}
+
 /* Date, likes and comments appear over the photo, as on Instagram */
 .ig.profile .photo-open span {
   position: absolute;

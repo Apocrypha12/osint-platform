@@ -12,10 +12,10 @@ class ProfileUnavailable(RuntimeError):
     """The account does not exist, is private, or is hidden from signed-out visitors."""
 
 
-def fetch(url_template: str, username: str) -> requests.Response:
+def fetch(url_template: str, username: str, headers: dict = None) -> requests.Response:
     response = requests.get(
         url_template.format(quote(username, safe="")),
-        headers={"User-Agent": "OSINT/1.0", "Accept-Language": "en-US,en"},
+        headers={"User-Agent": "OSINT/1.0", "Accept-Language": "en-US,en", **(headers or {})},
         timeout=30,
     )
     if response.status_code == 404:

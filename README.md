@@ -1,6 +1,6 @@
-# OSINT Platform v0.1.1
+# OSINT Platform v0.1.3
 
-A multi-platform social media OSINT (Open Source Intelligence) collection and analysis system for automated data gathering, profile analysis, and network intelligence. Now with AI Insights, Sentiment Analysis, Credits System, Free Tools, and SEO Page generation!
+A comprehensive multi-platform social media OSINT (Open Source Intelligence) collection and analysis system for automated data gathering, profile analysis, and network intelligence. Features AI-powered insights, sentiment analysis, credits system, free tools, SEO page generation, and real-time monitoring.
 
 ## Features
 
@@ -29,6 +29,18 @@ A multi-platform social media OSINT (Open Source Intelligence) collection and an
 - **Credits System** - Stripe payment integration with idempotency, purchase history tracking, credit balance management
 - **Free Tools** - Public tools (no auth): Story Viewer, Post Viewer, Hashtag Generator
 - **SEO Pages** - Static HTML page generation for targets with SEO metadata
+
+### 🛠️ Advanced Utilities (v0.1.3)
+- **Error Logging** - Comprehensive logging with timestamps and filtering
+- **Performance Metrics** - API timing, render tracking, memory monitoring, FPS calculation
+- **Client-Side Caching** - IndexedDB caching with TTL expiration
+- **Telegram Notifications** - Real-time alerts for target changes
+- **Testing Framework** - IPC handler test suite with assertions
+- **Analytics Tracking** - User behavior, events, funnel analytics
+- **Dark Mode Theme** - Light/dark theme support with system preference detection
+- **Mobile Responsive Design** - Fully responsive UI with breakpoint optimization
+- **Data Export** - JSON, CSV, Markdown, HTML export/import
+- **Webhooks System** - Real-time webhook delivery with HMAC signing
 
 ### ⚙️ System Features
 - **SQLite Database** - Extended schema with users, purchases, insights, sentiment tables

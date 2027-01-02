@@ -1,0 +1,57 @@
+{
+  "appId": "com.osint-platform.app",
+  "productName": "OSINT Platform",
+  "directories": {
+    "buildResources": "public"
+  },
+  "files": [
+    "build/**/*",
+    "node_modules/**/*",
+    "electron/**/*",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      },
+      {
+        "target": "portable",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "certificateFile": null,
+    "certificatePassword": null
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "OSINT Platform"
+  },
+  "mac": {
+    "target": [
+      "dmg",
+      "zip"
+    ],
+    "category": "public.app-category.utilities"
+  },
+  "linux": {
+    "target": [
+      "AppImage",
+      "deb"
+    ],
+    "category": "Utility"
+  },
+  "publish": {
+    "provider": "github",
+    "owner": "apocrypha12",
+    "repo": "osint-platform"
+  }
+}

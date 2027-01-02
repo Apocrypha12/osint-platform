@@ -41,6 +41,7 @@ function OtherAccounts({ username, displayName }) {
             <button onClick={() => window.api.usernames.open(a.url)} title={a.url}>{a.site}</button>
             {a.new && <span className="ig-tag">New</span>}
             {!a.seen && <span className="ig-muted">not seen last time</span>}
+            {a.reasons.length > 0 && <small>{a.reasons.join(', ')}</small>}
           </li>
         ))}
       </ul>
@@ -67,10 +68,11 @@ function OtherAccounts({ username, displayName }) {
       {findings?.checked_at && (
         <p className="ig-muted">
           {accounts.length} found, last searched {new Date(findings.checked_at).toLocaleString()}. Sharing a username does
-          not prove it is the same person.
+          not prove it is the same person, and a profile can be copied.
         </p>
       )}
-      {group('Likely: the page also shows their name', accounts.filter((a) => a.likely))}
+      {group('Same person: strong signs', accounts.filter((a) => a.same))}
+      {group('Likely: one more sign than the username', accounts.filter((a) => a.likely && !a.same))}
       {group('Possible: only the username matches', accounts.filter((a) => !a.likely))}
     </section>
   );

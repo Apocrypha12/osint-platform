@@ -544,6 +544,9 @@ async function searchOtherSites(sender, username, displayName) {
   const slow = callPy('scripts.username_dossier', 'find_handle', { username, display_name: displayName })
     .catch((err) => problems.push(err.message));
   await Promise.race([Promise.all([quick, slow]), stop.then(() => quick)]);
+  if (!stopped) {
+    await callPy('scripts.same_person', 'compare', { username }).catch((err) => problems.push(err.message));
+  }
   return { ...(await savedFindings(username)), problems };
 }
 

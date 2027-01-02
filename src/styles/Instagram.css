@@ -536,9 +536,17 @@
 
 .account-group li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  align-content: flex-start;
+  gap: 0 8px;
   min-width: 0;
+}
+
+.account-group small {
+  flex-basis: 100%;
+  color: #a8a8a8;
+  font-size: 12px;
 }
 
 .account-group button {

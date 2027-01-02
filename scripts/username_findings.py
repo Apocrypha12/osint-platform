@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 
-from scripts import evidence
+from scripts import evidence, same_person
 from scripts.username_dossier import _page, shows_person
 
 
@@ -25,16 +25,29 @@ def saved(username: str, db=None) -> dict:
     for run in db.execute("SELECT id, provider, ran_at FROM evidence_runs WHERE seed = ? AND ok = 1 ORDER BY id", [seed]):
         runs.setdefault(run["provider"], []).append(run)
     accounts = {}
+    compared = runs.pop(same_person.PROVIDER, [])
+    reasons = {}
     for link in evidence.graph(db, seed):
+        if link["provider"] == same_person.PROVIDER:
+            if link["last_run"] == compared[-1]["id"]:
+                reasons.setdefault(_key(link["source"]), []).append(link["relation"])
+            continue
         latest = runs[link["provider"]][-1]["id"]
-        address = urlsplit(link["source"])
-        key = (address.netloc.lower().removeprefix("www."), address.path.lower().rstrip("/"), address.query)
-        account = accounts.setdefault(key, {
+        account = accounts.setdefault(_key(link["source"]), {
             "site": link["b"].split(":", 1)[1], "url": link["source"], "likely": False, "seen": False, "new": True})
         account["likely"] |= link["status"] == "likely"
         account["seen"] |= link["last_run"] == latest
         account["new"] &= len(runs[link["provider"]]) > 1 and link["first_run"] == latest
+    for key, account in accounts.items():
+        account["reasons"] = list(dict.fromkeys(reasons.get(key, [])))
+        account["same"] = same_person.same(account["reasons"])
+        account["likely"] |= bool(account["reasons"])
     return {
-        "accounts": sorted(accounts.values(), key=lambda a: (not a["likely"], not a["seen"], a["site"].lower())),
+        "accounts": sorted(accounts.values(), key=lambda a: (not a["same"], not a["likely"], not a["seen"], a["site"].lower())),
         "checked_at": max((r[-1]["ran_at"] for r in runs.values()), default=None),
     }
+
+
+def _key(url: str) -> tuple:
+    address = urlsplit(url)
+    return address.netloc.lower().removeprefix("www."), address.path.lower().rstrip("/").removesuffix("/about"), address.query

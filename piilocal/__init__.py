@@ -1,2 +1,2 @@
-"""PII Local - Data broker presence checker."""
-__version__ = "0.1.0"
+"""PII Local - Complete intelligence toolkit for OSINT investigations."""
+__version__ = "0.1.2"

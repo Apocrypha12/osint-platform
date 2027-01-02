@@ -1,4 +1,5 @@
 """HTTP transport with retry and fake testing support."""
+import json
 import time
 import urllib.request
 import urllib.error
@@ -9,6 +10,10 @@ class Response:
     def __init__(self, status, body):
         self.status = status
         self.body = body
+
+    def json(self):
+        """Parse body as JSON."""
+        return json.loads(self.body) if isinstance(self.body, str) else self.body
 
 
 class Transport:
@@ -42,7 +47,7 @@ class Fake:
     def __init__(self, responses):
         self.responses = {(m, u): r for m, u, r in responses}
 
-    def with_retry(self, method, url, tries=1):
+    def with_retry(self, method, url, tries=1, headers=None):
         """Return canned response."""
         key = (method, url)
         if key in self.responses:

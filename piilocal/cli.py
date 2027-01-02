@@ -4,7 +4,8 @@ import json
 import sys
 
 from . import (phone, dea, vin, address, credit, emailtrace,
-               recalls, alias, courts, bundle, brokers, detect, recheck)
+               recalls, alias, courts, bundle, brokers, detect, recheck,
+               background, timeline, retention, identity)
 
 
 def cmd_phone(args):
@@ -87,6 +88,43 @@ def cmd_brokers(args):
         recheck.render(args.identity_id or 1)
 
 
+def cmd_background(args):
+    """Background check: composite run with isolated sources."""
+    identity.init()
+    timeline.init()
+    r = background.run(
+        args.identity,
+        purpose=args.purpose,
+        sources=args.sources,
+        redact=args.redact,
+        out=args.out,
+        budget=args.budget
+    )
+    print(json.dumps(r["status"], indent=2))
+    print(f"[+] {r['ok']} ok, {r['bad']} failed -> {r['out']}")
+    sys.exit(0 if r["bad"] == 0 else 2)
+
+
+def cmd_timeline(args):
+    """Timeline: render dated events."""
+    timeline.init()
+    print(timeline.render(args.identity))
+
+
+def cmd_purge(args):
+    """Purge: age out PII after N days."""
+    print(json.dumps(retention.purge(args.days, args.dry_run), indent=2))
+
+
+def cmd_search(args):
+    """Search: free-text identity search."""
+    identity.init()
+    rows = identity.search(args.term)
+    for r in rows:
+        print(f"  {r['id']:<5} {r.get('full_name', '?'):<28} "
+              f"{r.get('city', '')} {r.get('state', '')} {r.get('zip', '')}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="piilocal Intelligence Tools")
     subparsers = parser.add_subparsers(dest='module', help='Module to use')
@@ -149,6 +187,32 @@ def main():
     b.add_argument('--zip', help='ZIP code')
     b.add_argument('--limit', type=int, default=200)
     b.set_defaults(fn=cmd_brokers)
+
+    # Background check
+    bg = subparsers.add_parser('background', help='Composite background check')
+    bg.add_argument('identity', type=int)
+    bg.add_argument('--purpose', default='self-research')
+    bg.add_argument('--sources', nargs='*')
+    bg.add_argument('--redact', action='store_true')
+    bg.add_argument('--out', default='bundle.zip')
+    bg.add_argument('--budget', type=int, default=60)
+    bg.set_defaults(fn=cmd_background)
+
+    # Timeline
+    tl = subparsers.add_parser('timeline', help='Dated event trail')
+    tl.add_argument('identity', type=int)
+    tl.set_defaults(fn=cmd_timeline)
+
+    # Purge
+    pg = subparsers.add_parser('purge', help='Age out PII after N days')
+    pg.add_argument('--days', type=int, default=180)
+    pg.add_argument('--dry-run', action='store_true')
+    pg.set_defaults(fn=cmd_purge)
+
+    # Search
+    se = subparsers.add_parser('search', help='Free-text identity search')
+    se.add_argument('term')
+    se.set_defaults(fn=cmd_search)
 
     args = parser.parse_args()
     if not hasattr(args, 'fn'):

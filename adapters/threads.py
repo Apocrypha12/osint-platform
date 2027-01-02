@@ -1,6 +1,7 @@
 """Threads adapter: public profile info and the newest posts listed on it."""
 import json
 import re
+import time
 from datetime import datetime, timezone
 
 from adapter import Capability, PlatformAdapter
@@ -41,6 +42,7 @@ def _file(media: dict) -> str | None:
 class ThreadsAdapter(PlatformAdapter):
     platform = "threads"
     capabilities = Capability.PROFILE | Capability.POSTS
+    short_list = True
 
     def get_profile(self, username: str) -> Profile:
         page = fetch("https://www.threads.com/@{}", username).text
@@ -61,9 +63,16 @@ class ThreadsAdapter(PlatformAdapter):
             post_count=count_before(description, "Threads?"),
         )
 
+    def _scrolled(self, username: str) -> dict:
+        """Posts the app found just before by scrolling the page (electron/threads_posts.js). Their links expire."""
+        file = self.session_dir / f"threads_{username.lower()}.json"
+        if not file.exists() or time.time() - file.stat().st_mtime > 3600:
+            return {}
+        return {post["pk"]: post for post in json.loads(file.read_text(encoding="utf-8"))}
+
     def get_posts(self, profile: Profile, limit: int = None):
         """Yield the person's own posts, newest first. Threads lists only the latest few to signed-out visitors."""
-        posts, expected = {}, 0
+        posts, expected = self._scrolled(profile.username), 0
         for tab in ("", "/media"):  # the media tab reaches further back when recent posts are only text
             page = fetch("https://www.threads.com/@{}" + tab, profile.username, BROWSER).text
             expected = expected or count_before(meta(page, "og:description") or "", "Threads?")

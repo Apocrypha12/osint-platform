@@ -36,6 +36,7 @@ class PlatformAdapter(ABC):
     platform: str = "unknown"
     capabilities: Capability = Capability.PROFILE
     paid = False  # a paid platform is never read for new posts by itself
+    short_list = False  # the list is short and can gain older posts, so it is always read to the end
 
     def __init__(self, session_dir: Path | str, config: dict = None, downloader=None):
         self.session_dir = Path(session_dir)

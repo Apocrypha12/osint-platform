@@ -16,6 +16,7 @@ const hiker = require('./hiker_stories');
 const { searchUsername } = require('./username_search');
 const { avatarFile } = require('./avatars');
 const { signedInProfile, waitForPage } = require('./signed_in');
+const { scrollThreads } = require('./threads_posts');
 const { registerFeatureHandlers } = require('./ipc/features');
 
 const ROOT = path.join(__dirname, '..');
@@ -132,13 +133,43 @@ function stopScheduler() {
   if (!schedulerProcess) return;
   // Without a break, automatic polling would start the stopped check again a minute later.
   autoPausedUntil = Date.now() + HOUR;
+  schedulerProcess.stopped = true;
+  if (!schedulerProcess.pid) return; // still scrolling Threads
   // The PyInstaller exe runs the real work in a child process, so kill the whole tree.
   execFile('taskkill', ['/PID', String(schedulerProcess.pid), '/T', '/F'], () => {});
 }
 
-function runScheduler(args) {
+// Scrolling finds more Threads posts than the checker can read by itself, which still works without it.
+async function scrollThreadsFor(args, job) {
+  const targets = args[0] === '--recent-posts'
+    ? await all("SELECT username FROM targets WHERE platform = 'threads' ORDER BY id")
+    : ['--posts', '--check'].includes(args[0])
+      ? await all("SELECT username FROM targets WHERE platform = 'threads' AND id = ?", [args[1]])
+      : [];
+  for (const { username } of targets) {
+    if (job.stopped) return;
+    try {
+      await scrollThreads(username, path.join(ROOT, 'sessions'), () => job.stopped);
+    } catch (err) {
+      console.error(`Scrolling Threads for ${username} failed:`, err.message);
+    }
+  }
+}
+
+async function runScheduler(args) {
   if (schedulerProcess) {
     return { ok: false, output: 'Another check is already running. Wait for it to finish or stop it.' };
+  }
+  const job = { stopped: false };
+  setSchedulerProcess(job);
+  try {
+    await scrollThreadsFor(args, job);
+  } catch (err) {
+    console.error('Reading the Threads targets failed:', err.message);
+  }
+  if (job.stopped) {
+    setSchedulerProcess(null);
+    return { ok: false, output: 'Stopped.' };
   }
   return new Promise((resolve) => {
     let output = '';

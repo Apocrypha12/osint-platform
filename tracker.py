@@ -351,11 +351,13 @@ class FollowerTracker:
         ).fetchone() is None
         run_id = self._start_run(conn, target_id, kind)
         conn.commit()
+        newest = conn.execute("SELECT MAX(taken_at) AS at FROM posts WHERE target_id=?", (target_id,)).fetchone()["at"]
         seen = new = 0
         try:
             adapter = self.adapter
             if target["provider_override"]:
                 adapter = PROVIDERS[target["provider_override"]](Path("sessions"))
+            short_list = getattr(adapter, "short_list", False)
             profile = Profile(platform=self.platform, user_id=target["user_id"], username=self.username)
             for post in islice(adapter.get_posts(profile), limit):
                 row = conn.execute(
@@ -366,8 +368,10 @@ class FollowerTracker:
                 files = json.loads(row["media_urls"]) if known and row["media_urls"] else None
                 if files is None and self.save_media:
                     files = adapter.save_media(post, self._media_folder()) if hasattr(adapter, "save_media") else self._save_media(post)
+                # An older post that only now turned up is not news.
+                found_late = short_list and newest and post.taken_at and post.taken_at.isoformat() < newest
                 self._record_posts(
-                    conn, target_id, [post], source="feed", event="new_post", baseline=not caught_up
+                    conn, target_id, [post], source="feed", event="new_post", baseline=not caught_up or bool(found_late)
                 )
                 if files is not None:
                     conn.execute(
@@ -377,7 +381,7 @@ class FollowerTracker:
                 conn.commit()
                 seen += 1
                 new += not known
-                if caught_up and has_all_media and known and not post.is_pinned:
+                if caught_up and has_all_media and known and not post.is_pinned and not short_list:
                     break
             self._finish_run(conn, run_id, "ok", new)
             conn.commit()

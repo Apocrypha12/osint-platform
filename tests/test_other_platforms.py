@@ -1,4 +1,6 @@
 import json
+import os
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -250,3 +252,28 @@ def test_threads_hiding_its_posts_is_an_error_but_an_empty_account_is_not(tmp_pa
         list(reader.get_posts(who))
     monkeypatch.setattr(threads, "fetch", lambda *a: SimpleNamespace(text=threads_page(count=0)))
     assert list(reader.get_posts(who)) == []
+
+
+def test_threads_adds_scrolled_posts_while_their_links_are_fresh(tmp_path, monkeypatch):
+    reader, who = adapter("threads", tmp_path), Profile("threads", None, "A")
+    file = tmp_path / "sessions" / "threads_a.json"
+    file.write_text(json.dumps([thread("2", 200)["thread_items"][0]["post"]]), encoding="utf-8")
+    monkeypatch.setattr(threads, "fetch", lambda *a: SimpleNamespace(text=threads_page(thread("3", 300))))
+    assert [p.post_id for p in reader.get_posts(who)] == ["3", "2"]
+    os.utime(file, (1, 1))
+    assert [p.post_id for p in reader.get_posts(who)] == ["3"]
+
+
+def test_older_posts_found_later_are_saved_but_are_not_news(tmp_path):
+    path = tmp_path / "t.db"
+    init_db(path)
+    conn = connect(path)
+    conn.execute("INSERT INTO targets (platform, username, added_at) VALUES ('threads', 'a', 'x')")
+    conn.commit()
+    when = lambda day: datetime(2026, 1, day, tzinfo=timezone.utc)
+    lists = iter([[Post("5", "u", taken_at=when(5))], [Post(str(d), "u", taken_at=when(d)) for d in (6, 5, 1)]])
+    reader = SimpleNamespace(short_list=True, get_posts=lambda profile: next(lists))
+    tracker = FollowerTracker(path, reader, "threads", "a", save_media=False)
+    tracker.poll_posts()
+    assert tracker.poll_posts()["new"] == 2
+    assert [r["post_id"] for r in conn.execute("SELECT post_id FROM post_events")] == ["6"]
